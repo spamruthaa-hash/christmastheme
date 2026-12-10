@@ -251,7 +251,7 @@
   position: absolute;
   top: -30px;
   left: 0;
-  width: min(1068px, 100%);
+  width: 100%;
   height: 322px;
   pointer-events: none;
   z-index: 0;
@@ -263,7 +263,6 @@
   top: 27px;
   left: 0;
   width: 100%;
-  max-width: 1068px;
   height: 292px;
   display: block;
   object-fit: fill;
