@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import productLogo from '../../../assets/dot-matrix/dashboard/product-logo.svg'
+import PublisherLogo from './PublisherLogo'
 import santaWave from '../../../assets/pixel-art/dashboard/santa-wave.png'
 import cozySanta from '../../../assets/pixel-art/tasks-empty/cozy-santa.png'
 import snowmanNoResults from '../../../assets/pixel-art/tasks-empty/snowman-no-results.png'
@@ -21,6 +22,12 @@ import iconArrowUp from '../../../assets/dot-matrix/dashboard/icon-arrow-up.svg'
 import publisherMark from '../../../assets/dot-matrix/dashboard/publisher-emblem.png'
 import snowflakeBg from '../../../assets/dot-matrix/dashboard/snowflake-bg.png'
 import snowGlow from '../../../assets/dot-matrix/dashboard/snow-glow.svg'
+import iconInsights from '../../../assets/dot-matrix/insights/icon-insights.svg'
+import iconInsightsIdle from '../../../assets/dot-matrix/insights/icon-insights-idle.svg'
+import sparkle16 from '../../../assets/dot-matrix/insights/sparkle-16.svg'
+import betaBadge from '../../../assets/dot-matrix/insights/beta-badge.svg'
+import DashboardGarland from './DashboardGarland'
+import InsightsView from './InsightsView'
 import chartBarDec from '../../../assets/dot-matrix/dashboard/chart-bar-dec.svg'
 import chartBarJan from '../../../assets/dot-matrix/dashboard/chart-bar-jan.svg'
 import chartBarFeb from '../../../assets/dot-matrix/dashboard/chart-bar-feb.svg'
@@ -35,13 +42,26 @@ import milestoneBars from '../../../assets/dot-matrix/dashboard/milestone-bars.s
 import milestoneGrid from '../../../assets/dot-matrix/dashboard/milestone-grid.svg'
 import './DashboardShell.css'
 
-const NAV_ITEMS = [
+const NAV_ITEMS: {
+  id: string
+  label: string
+  icon: string
+  activeIcon?: string
+  beta?: boolean
+}[] = [
   { id: 'dashboard', label: 'Dashboard', icon: iconDashboard },
+  {
+    id: 'insights',
+    label: 'Insights',
+    icon: iconInsightsIdle,
+    activeIcon: iconInsights,
+    beta: true,
+  },
   { id: 'tasks', label: 'My Tasks', icon: iconTasks },
   { id: 'conversations', label: 'Conversations', icon: iconInbox },
   { id: 'articles', label: 'Articles', icon: iconArticle },
   { id: 'issues', label: 'Issues', icon: iconIssues },
-] as const
+]
 
 const ISSUE_CARDS = [
   { label: 'TOTAL', value: '6' },
@@ -143,6 +163,7 @@ export default function DashboardShell({
   const [activeNavId, setActiveNavId] = useState<string>(
     isTasksView ? 'tasks' : 'dashboard',
   )
+  const isInsightsView = activeNavId === 'insights'
 
   const handleNavClick = (itemId: string) => {
     setActiveNavId(itemId)
@@ -156,15 +177,19 @@ export default function DashboardShell({
   }
 
   return (
-    <div className={`dm-dash${isTasksView ? ' dm-dash--tasks-empty' : ''}`}>
+    <div className={`dm-dash${isTasksView && !isInsightsView ? ' dm-dash--tasks-empty' : ''}`}>
       <header className="dm-dash__top">
-        <img
-          className="dm-dash__logo"
-          src={productLogo}
-          alt="Publisher Central"
-          width={125}
-          height={36}
-        />
+        {decoration === 'pixel-christmas' ? (
+          <img
+            className="dm-dash__logo"
+            src={productLogo}
+            alt="Publisher Central"
+            width={125}
+            height={36}
+          />
+        ) : (
+          <PublisherLogo width={125} className="dm-dash__logo" />
+        )}
 
         <div className="dm-dash__top-actions">
           <div className="dm-dash__quick-menus">
@@ -208,15 +233,57 @@ export default function DashboardShell({
                 aria-current={activeNavId === item.id ? 'page' : undefined}
                 onClick={() => handleNavClick(item.id)}
               >
-                <img src={item.icon} alt="" width={20} height={20} />
-                <span>{item.label}</span>
+                <img
+                  src={activeNavId === item.id && item.activeIcon ? item.activeIcon : item.icon}
+                  alt=""
+                  width={20}
+                  height={20}
+                />
+                {item.beta ? (
+                  <span className="dm-dash__nav-label">
+                    <span>{item.label}</span>
+                    <img
+                      className="dm-dash__nav-sparkle"
+                      src={sparkle16}
+                      alt=""
+                      width={16}
+                      height={16}
+                    />
+                    <img
+                      className="dm-dash__nav-beta"
+                      src={betaBadge}
+                      alt="Beta"
+                      width={24}
+                      height={13}
+                    />
+                  </span>
+                ) : (
+                  <span>{item.label}</span>
+                )}
               </button>
             ))}
           </nav>
         </aside>
 
-        <main className="dm-dash__main">
-          {isTasksView ? (
+        <main
+          className={`dm-dash__main${
+            (!isTasksView || isInsightsView) && decoration !== 'pixel-christmas'
+              ? ' dm-dash__main--garland'
+              : ''
+          }${isInsightsView ? ' dm-dash__main--insights' : ''}`}
+        >
+          {isInsightsView ? (
+            <>
+              {decoration === 'pixel-christmas' ? (
+                <div className="dm-dash__winter" aria-hidden="true">
+                  <img className="dm-dash__snow" src={snowflakeBg} alt="" />
+                </div>
+              ) : (
+                <DashboardGarland />
+              )}
+              <InsightsView />
+            </>
+          ) : isTasksView ? (
             <>
               <div className="dm-dash__tasks-head">
                 <div className="dm-dash__tasks-title-row">
@@ -342,12 +409,16 @@ export default function DashboardShell({
               width={1068}
               height={292}
             />
-            <img
-              className="dm-dash__snow"
-              src={snowflakeBg}
-              alt=""
-            />
+            {decoration === 'pixel-christmas' ? (
+              <img
+                className="dm-dash__snow"
+                src={snowflakeBg}
+                alt=""
+              />
+            ) : null}
           </div>
+
+          {decoration === 'pixel-christmas' ? null : <DashboardGarland />}
 
           {decoration === 'pixel-christmas' ? (
             <img

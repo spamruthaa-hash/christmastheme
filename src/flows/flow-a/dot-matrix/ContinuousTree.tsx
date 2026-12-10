@@ -1,43 +1,118 @@
 import {
   useEffect,
   useRef,
+  useState,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import treeDots from '../../../assets/dot-matrix/note/tree-dots.json'
+import { paletteColor, useDotPalette, type DotPalette } from '../../../prototype/palette'
 import './ContinuousTree.css'
 
 /** Slow, soft continuous pulse — gentle breathe rather than a hard flash */
 const LOOP_MS = 9600
-const OPACITY_MIN = 0.52
-const OPACITY_MAX = 0.86
-const COLOR_SOFTEN = 0.22
+const OPACITY_MIN = 0.7
+const OPACITY_MAX = 1
 
-const HOVER_RADIUS = 28
-const HOVER_RADIUS_SQ = HOVER_RADIUS * HOVER_RADIUS
-const PRESS_RADIUS = 34
-const PRESS_RADIUS_SQ = PRESS_RADIUS * PRESS_RADIUS
-const PRESS_DURATION_MS = 520
-const PRESS_NUDGE = 1.15
+// Shared with the login trees: hover brushes toward a deeper shade
+const DEEP_HEX = '#132A8F'
 
-const HIGHLIGHT = { r: 110, g: 137, b: 232 }
-const PRESS = { r: 79, g: 111, b: 214 }
+// Brushing hover: soft Gaussian falloff, no hard edge, staggered response
+const BRUSH_SIGMA = 10
+const BRUSH_CUTOFF = 28
+const BRUSH_STRENGTH = 0.95
+const BRUSH_IN_MS = 170
+const BRUSH_OUT_MS = 650
 
-type SoftDot = {
-  x: number
-  y: number
-  r: number
-  g: number
-  b: number
-  phase: number
-  clashSeed: number
-}
+// Click: darken the dot, ripple 2–3 dots outward
+const PULSE_DOTS = 2.6
+const PULSE_BAND_DOTS = 1.1
+const PULSE_MS = 640
+const PULSE_STRENGTH = 0.6
+const CENTER_MS = 900
+const CENTER_STRENGTH = 0.9
+const HIT_DOTS = 2.2
 
+// Click: a few dots shake loose and fall like snow, then fade back in
+const SHAKE_DOTS = 1.9
+const SHAKE_MAX_DOTS = 7
+const SHAKE_HIDE_MS = 2600
+const SHAKE_LIFETIME_MS = 2000
+const REAPPEAR_MS = 1600
+const REAPPEAR_STAGGER_MS = 500
+
+// Drag: knock snow off every ~2 dots travelled
+const DRAG_HIT_DOTS = 2
+
+/** Sparks ripple outward from each burst centre, with a quick random glint */
+const SPARK_PERIOD_MS = 1500
+const SPARK_WAVELENGTH = 22
+const SPARK_MIN = 0.55
+const SPARK_CORE = 14
+const GLINT_PERIOD_MS = 2300
+const GLINT_WINDOW = 0.07
+
+type Rgb = { r: number; g: number; b: number }
 type PointerPoint = { x: number; y: number }
 
-type PressState = {
-  origin: PointerPoint
+export type DotArtwork = {
+  width: number
+  height: number
+  radius: number
+  dots: { x: number; y: number; r: number; g: number; b: number; a: number; phase: number }[]
+}
+
+type ContinuousTreeProps = {
+  artwork?: DotArtwork
+  className?: string
+  /** Burst origins for the sparkle motion; sparks travel outward from these */
+  sparkCenters?: PointerPoint[]
+  /** Hold every dot at its own tone instead of the slow breathing pulse */
+  steady?: boolean
+}
+
+type ArtDot = Rgb & {
+  x: number
+  y: number
+  alpha: number
+  phase: number
+  seed: number
+  brush: number
+  hiddenUntil: number
+  reappearDelay: number
+}
+
+type Pulse = {
   startedAt: number
-  active: boolean
+  center: ArtDot
+  neighbors: { dot: ArtDot; dist: number }[]
+}
+
+type FallingDot = {
+  id: number
+  x: number
+  y: number
+  size: number
+  color: string
+  fall: number
+  drift: number
+  duration: number
+  delay: number
+}
+
+function toPaletteRgb(rgb: Rgb, palette: DotPalette): Rgb {
+  const hex = `#${[rgb.r, rgb.g, rgb.b]
+    .map((value) => Math.round(value).toString(16).padStart(2, '0'))
+    .join('')}`
+  return hexToRgb(paletteColor(hex, palette))
+}
+
+function hexToRgb(hex: string): Rgb {
+  return {
+    r: Number.parseInt(hex.slice(1, 3), 16),
+    g: Number.parseInt(hex.slice(3, 5), 16),
+    b: Number.parseInt(hex.slice(5, 7), 16),
+  }
 }
 
 function sampleOpacity(phase: number, loopT: number) {
@@ -46,32 +121,61 @@ function sampleOpacity(phase: number, loopT: number) {
   return OPACITY_MIN + (OPACITY_MAX - OPACITY_MIN) * wave
 }
 
-function softenChannel(value: number) {
-  return Math.round(value + (255 - value) * COLOR_SOFTEN)
+function sampleSparkOpacity(dist: number, phase: number, now: number) {
+  if (dist <= SPARK_CORE) {
+    return 0.82 + 0.18 * Math.sin(now / 90 + phase * 12)
+  }
+  const travel = dist / SPARK_WAVELENGTH - now / SPARK_PERIOD_MS + phase * 0.35
+  const wave = 0.5 + 0.5 * Math.cos(travel * Math.PI * 2)
+  let opacity = SPARK_MIN + (1 - SPARK_MIN) * wave * wave
+  const glint = (now / GLINT_PERIOD_MS + phase * 7.31) % 1
+  if (glint < GLINT_WINDOW) {
+    opacity = Math.max(opacity, 1 - glint / GLINT_WINDOW)
+  }
+  return opacity
 }
 
-function mixChannel(from: number, to: number, t: number) {
-  return Math.round(from + (to - from) * t)
+function easeInOut(t: number) {
+  return t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
 }
 
 function getCanvasPoint(
   event: ReactPointerEvent<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,
+  artwork: DotArtwork,
 ): PointerPoint {
   const rect = canvas.getBoundingClientRect()
-  const scaleX = treeDots.width / rect.width
-  const scaleY = treeDots.height / rect.height
   return {
-    x: (event.clientX - rect.left) * scaleX,
-    y: (event.clientY - rect.top) * scaleY,
+    x: ((event.clientX - rect.left) * artwork.width) / rect.width,
+    y: ((event.clientY - rect.top) * artwork.height) / rect.height,
   }
 }
 
-export default function ContinuousTree() {
+export default function ContinuousTree({
+  artwork = treeDots,
+  className = 'dm-note__tree',
+  sparkCenters,
+  steady = false,
+}: ContinuousTreeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const hoverPointRef = useRef<PointerPoint | null>(null)
-  const pressRef = useRef<PressState | null>(null)
-  const softDotsRef = useRef<SoftDot[]>([])
+  const hoverRef = useRef<PointerPoint | null>(null)
+  const dotsRef = useRef<ArtDot[]>([])
+  const pulsesRef = useRef<Pulse[]>([])
+  const draggingRef = useRef(false)
+  const lastDragHitRef = useRef<PointerPoint | null>(null)
+  const fallingIdRef = useRef(0)
+  const timersRef = useRef<number[]>([])
+  const [fallingDots, setFallingDots] = useState<FallingDot[]>([])
+  const palette = useDotPalette()
+  const spacing = artwork.radius * 2.7
+
+  useEffect(
+    () => () => {
+      timersRef.current.forEach((timer) => window.clearTimeout(timer))
+      timersRef.current = []
+    },
+    [],
+  )
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -80,95 +184,118 @@ export default function ContinuousTree() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const { width, height, dots } = treeDots
+    const { width, height, dots, radius } = artwork
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const deep = toPaletteRgb(hexToRgb(DEEP_HEX), palette)
 
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    softDotsRef.current = dots.map((dot, index) => ({
+    dotsRef.current = dots.map((dot) => ({
+      ...toPaletteRgb(dot, palette),
       x: dot.x,
       y: dot.y,
-      r: softenChannel(dot.r),
-      g: softenChannel(dot.g),
-      b: softenChannel(dot.b),
+      alpha: dot.a,
       phase: dot.phase,
-      clashSeed: ((index * 37) % 11) / 10 - 0.5,
+      seed: (Math.sin(dot.x * 12.989 + dot.y * 78.233) + 1) / 2,
+      brush: 0,
+      hiddenUntil: 0,
+      reappearDelay: 0,
     }))
+    pulsesRef.current = []
 
-    const draw = (now: number, loopT: number) => {
-      const softDots = softDotsRef.current
-      const hover = hoverPointRef.current
-      const press = pressRef.current
+    const sparkDist = sparkCenters?.length
+      ? dots.map((dot) =>
+          Math.min(...sparkCenters.map((c) => Math.hypot(dot.x - c.x, dot.y - c.y))),
+        )
+      : []
 
-      let pressProgress = 0
-      let pressEased = 0
-      if (press?.active) {
-        pressProgress = Math.min(1, (now - press.startedAt) / PRESS_DURATION_MS)
-        const pressWave =
-          pressProgress < 0.35
-            ? pressProgress / 0.35
-            : 1 - (pressProgress - 0.35) / 0.65
-        pressEased = Math.sin(pressWave * Math.PI * 0.5)
-        if (pressProgress >= 1) {
-          pressRef.current = null
+    const pulseLevels = (now: number) => {
+      const levels = new Map<ArtDot, number>()
+      pulsesRef.current = pulsesRef.current.filter(
+        (pulse) => now - pulse.startedAt < Math.max(PULSE_MS, CENTER_MS),
+      )
+      const ringMax = PULSE_DOTS * spacing
+      const band = PULSE_BAND_DOTS * spacing
+      for (const pulse of pulsesRef.current) {
+        const elapsed = now - pulse.startedAt
+        const t = Math.min(1, elapsed / PULSE_MS)
+        const ring = t * ringMax
+        const fade = Math.pow(1 - t, 1.2)
+        for (const { dot, dist } of pulse.neighbors) {
+          const wave =
+            Math.max(0, 1 - Math.abs(dist - ring) / band) * fade * PULSE_STRENGTH
+          if (wave > (levels.get(dot) ?? 0)) levels.set(dot, wave)
+        }
+        const centerT = Math.min(1, elapsed / CENTER_MS)
+        const centerLevel = CENTER_STRENGTH * (1 - centerT * centerT)
+        if (centerLevel > (levels.get(pulse.center) ?? 0)) {
+          levels.set(pulse.center, centerLevel)
         }
       }
+      return levels
+    }
+
+    let lastNow = performance.now()
+
+    const draw = (now: number, loopT: number) => {
+      const dt = Math.min(64, now - lastNow)
+      lastNow = now
+      const hover = hoverRef.current
+      const levels = pulseLevels(now)
+      const sigma2 = 2 * BRUSH_SIGMA * BRUSH_SIGMA
+      const cutoffSq = BRUSH_CUTOFF * BRUSH_CUTOFF
 
       ctx.clearRect(0, 0, width, height)
 
-      for (const dot of softDots) {
-        const baseOpacity = reducedMotion
-          ? (OPACITY_MIN + OPACITY_MAX) / 2
-          : sampleOpacity(dot.phase, loopT)
+      const artDots = dotsRef.current
+      for (let i = 0; i < artDots.length; i += 1) {
+        const dot = artDots[i]
 
-        let drawX = dot.x + 0.5
-        let drawY = dot.y + 0.5
-        let r = dot.r
-        let g = dot.g
-        let b = dot.b
-        let opacity = baseOpacity
+        let reveal = 1
+        if (dot.hiddenUntil) {
+          const since = now - dot.hiddenUntil - dot.reappearDelay
+          if (since < 0) continue
+          reveal = easeInOut(Math.min(1, since / REAPPEAR_MS))
+          if (reveal >= 1) dot.hiddenUntil = 0
+        }
 
+        let target = 0
         if (hover) {
-          const hdx = dot.x - hover.x
-          const hdy = dot.y - hover.y
-          const hoverDistSq = hdx * hdx + hdy * hdy
-          if (hoverDistSq <= HOVER_RADIUS_SQ) {
-            const t = 1 - Math.sqrt(hoverDistSq) / HOVER_RADIUS
-            const mix = Math.max(0, t)
-            r = mixChannel(dot.r, HIGHLIGHT.r, mix)
-            g = mixChannel(dot.g, HIGHLIGHT.g, mix)
-            b = mixChannel(dot.b, HIGHLIGHT.b, mix)
-            opacity = Math.min(1, baseOpacity + mix * 0.18)
-          }
+          const dx = dot.x - hover.x
+          const dy = dot.y - hover.y
+          const distSq = dx * dx + dy * dy
+          if (distSq <= cutoffSq) target = Math.exp(-distSq / sigma2)
+        }
+        if (target !== dot.brush) {
+          const rising = target > dot.brush
+          const tau = (rising ? BRUSH_IN_MS : BRUSH_OUT_MS) * (0.7 + dot.seed * 0.6)
+          dot.brush += (target - dot.brush) * Math.min(1, dt / tau)
+          if (Math.abs(target - dot.brush) < 0.005) dot.brush = target
         }
 
-        if (press?.active) {
-          const pdx = dot.x - press.origin.x
-          const pdy = dot.y - press.origin.y
-          const pressDistSq = pdx * pdx + pdy * pdy
-          if (pressDistSq <= PRESS_RADIUS_SQ) {
-            const dist = Math.sqrt(pressDistSq)
-            const falloff = 1 - dist / PRESS_RADIUS
-            const strength = Math.max(0, falloff) * pressEased
-            r = mixChannel(HIGHLIGHT.r, PRESS.r, 0.35 + strength * 0.65)
-            g = mixChannel(HIGHLIGHT.g, PRESS.g, 0.35 + strength * 0.65)
-            b = mixChannel(HIGHLIGHT.b, PRESS.b, 0.35 + strength * 0.65)
-            opacity = Math.min(1, baseOpacity + strength * 0.28)
+        const mix = Math.min(
+          1,
+          Math.max(dot.brush * BRUSH_STRENGTH, levels.get(dot) ?? 0),
+        )
+        const r = Math.round(dot.r + (deep.r - dot.r) * mix)
+        const g = Math.round(dot.g + (deep.g - dot.g) * mix)
+        const b = Math.round(dot.b + (deep.b - dot.b) * mix)
 
-            const angle = Math.atan2(pdy, pdx)
-            const clash = dot.clashSeed * 0.45
-            const nudge = strength * PRESS_NUDGE
-            drawX += -Math.cos(angle) * nudge + -Math.sin(angle) * clash * nudge
-            drawY += -Math.sin(angle) * nudge + Math.cos(angle) * clash * nudge
-          }
-        }
+        let opacity = steady
+          ? 1
+          : reducedMotion
+            ? (OPACITY_MIN + OPACITY_MAX) / 2
+            : sparkDist.length
+              ? sampleSparkOpacity(sparkDist[i], dot.phase, now)
+              : sampleOpacity(dot.phase, loopT)
+        opacity = Math.min(1, opacity + mix * 0.3)
 
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${opacity})`
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${opacity * dot.alpha * reveal})`
         ctx.beginPath()
-        ctx.arc(drawX, drawY, 1.25, 0, Math.PI * 2)
+        ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2)
         ctx.fill()
       }
     }
@@ -182,55 +309,163 @@ export default function ContinuousTree() {
     const startedAt = performance.now()
 
     const tick = (now: number) => {
-      const loopT = ((now - startedAt) % LOOP_MS) / LOOP_MS
-      draw(now, loopT)
+      draw(now, ((now - startedAt) % LOOP_MS) / LOOP_MS)
       frame = window.requestAnimationFrame(tick)
     }
 
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [])
+  }, [artwork, sparkCenters, palette, spacing, steady])
+
+  const later = (fn: () => void, ms: number) => {
+    const timer = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== timer)
+      fn()
+    }, ms)
+    timersRef.current.push(timer)
+  }
+
+  const shakeLooseSnow = (center: ArtDot) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const scale = canvas.getBoundingClientRect().width / artwork.width
+    const now = performance.now()
+    const reach = (SHAKE_DOTS * spacing) ** 2
+
+    const cluster = dotsRef.current
+      .filter((dot) => {
+        if (dot.hiddenUntil) return false
+        const dx = dot.x - center.x
+        const dy = dot.y - center.y
+        return dx * dx + dy * dy <= reach
+      })
+      .sort(() => Math.random() - 0.5)
+      .slice(0, SHAKE_MAX_DOTS)
+    if (cluster.length === 0) return
+
+    const falling: FallingDot[] = cluster.map((dot, index) => {
+      dot.hiddenUntil = now + SHAKE_HIDE_MS
+      dot.reappearDelay = Math.random() * REAPPEAR_STAGGER_MS
+      return {
+        id: fallingIdRef.current++,
+        x: dot.x * scale,
+        y: dot.y * scale,
+        size: Math.max(1.4, artwork.radius * 2 * scale),
+        color: `rgba(${dot.r}, ${dot.g}, ${dot.b}, ${dot.alpha})`,
+        fall: 35 + Math.random() * 45,
+        drift: -8 + Math.random() * 16,
+        duration: 1000 + Math.random() * 600,
+        delay: index * 35 + Math.random() * 60,
+      }
+    })
+
+    const ids = new Set(falling.map((dot) => dot.id))
+    setFallingDots((prev) => [...prev, ...falling])
+    later(() => {
+      setFallingDots((prev) => prev.filter((dot) => !ids.has(dot.id)))
+    }, SHAKE_LIFETIME_MS)
+  }
+
+  const knockSnowAt = (point: PointerPoint) => {
+    let center: ArtDot | null = null
+    let bestSq = (HIT_DOTS * spacing) ** 2
+    for (const dot of dotsRef.current) {
+      if (dot.hiddenUntil) continue
+      const dx = dot.x - point.x
+      const dy = dot.y - point.y
+      const distSq = dx * dx + dy * dy
+      if (distSq <= bestSq) {
+        bestSq = distSq
+        center = dot
+      }
+    }
+    if (!center) return false
+
+    const reach = (PULSE_DOTS + PULSE_BAND_DOTS) * spacing
+    const neighbors = dotsRef.current
+      .map((dot) => ({ dot, dist: Math.hypot(dot.x - center.x, dot.y - center.y) }))
+      .filter(({ dot, dist }) => dot !== center && dist <= reach)
+
+    pulsesRef.current.push({ startedAt: performance.now(), center, neighbors })
+    shakeLooseSnow(center)
+    return true
+  }
+
+  const endDrag = () => {
+    draggingRef.current = false
+    lastDragHitRef.current = null
+  }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current
     if (!canvas) return
-    hoverPointRef.current = getCanvasPoint(event, canvas)
+    const point = getCanvasPoint(event, canvas, artwork)
+    hoverRef.current = point
+
+    if (!draggingRef.current) return
+    if (!(event.buttons & 1)) {
+      endDrag()
+      return
+    }
+    const last = lastDragHitRef.current
+    if (last && (point.x - last.x) ** 2 + (point.y - last.y) ** 2 < (DRAG_HIT_DOTS * spacing) ** 2) {
+      return
+    }
+    if (knockSnowAt(point)) lastDragHitRef.current = point
   }
 
   const handlePointerLeave = () => {
-    hoverPointRef.current = null
+    hoverRef.current = null
+    endDrag()
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (event.button !== 0) return
     const canvas = canvasRef.current
     if (!canvas) return
-
-    const origin = getCanvasPoint(event, canvas)
-    const nearDot = softDotsRef.current.some((dot) => {
-      const dx = dot.x - origin.x
-      const dy = dot.y - origin.y
-      return dx * dx + dy * dy <= PRESS_RADIUS_SQ
-    })
-    if (!nearDot) return
-
-    pressRef.current = {
-      origin,
-      startedAt: performance.now(),
-      active: true,
-    }
+    draggingRef.current = true
+    lastDragHitRef.current = null
+    const point = getCanvasPoint(event, canvas, artwork)
+    if (knockSnowAt(point)) lastDragHitRef.current = point
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="dm-note__tree"
-      width={treeDots.width}
-      height={treeDots.height}
-      aria-hidden="true"
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      onPointerDown={handlePointerDown}
-    />
+    <div className="dot-art">
+      <canvas
+        ref={canvasRef}
+        className={className}
+        width={artwork.width}
+        height={artwork.height}
+        aria-hidden="true"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onPointerDown={handlePointerDown}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      />
+      {fallingDots.length > 0 ? (
+        <div className="dot-art__falling" aria-hidden="true">
+          {fallingDots.map((dot) => (
+            <span
+              key={dot.id}
+              className="dot-art__falling-dot"
+              style={
+                {
+                  left: `${dot.x}px`,
+                  top: `${dot.y}px`,
+                  width: `${dot.size}px`,
+                  height: `${dot.size}px`,
+                  background: dot.color,
+                  '--fall-distance': `${dot.fall}px`,
+                  '--fall-drift': `${dot.drift}px`,
+                  animationDuration: `${dot.duration}ms`,
+                  animationDelay: `${dot.delay}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      ) : null}
+    </div>
   )
 }

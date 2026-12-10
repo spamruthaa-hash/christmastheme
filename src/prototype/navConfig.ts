@@ -46,6 +46,16 @@ export const navConfig: readonly FlowConfig[] = [
           { id: 'dashboard', label: 'Dashboard' },
         ],
       },
+      {
+        id: 'thanks',
+        label: 'Note of Thanks',
+        pages: [
+          { id: 'signup', label: 'Sign-up' },
+          { id: 'loader', label: 'Loader' },
+          { id: 'note', label: 'Note' },
+          { id: 'dashboard', label: 'Dashboard' },
+        ],
+      },
     ],
   },
   {

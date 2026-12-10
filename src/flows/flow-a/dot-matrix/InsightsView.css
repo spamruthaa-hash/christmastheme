@@ -1,0 +1,453 @@
+/* Figma 1196:822 — Insights */
+
+/* Figma 1196:823: 1068×774 gradient pinned to the top of the content pane, scrolling with it */
+.dm-dash__main.dm-dash__main--insights {
+  background: #fcfcfd url('../../../assets/dot-matrix/insights/insights-bg.svg') left top / 100%
+    774px no-repeat local;
+}
+
+.dm-insights {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.dm-insights__head {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dm-insights__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ced4d9;
+}
+
+.dm-insights__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #35424d;
+  white-space: nowrap;
+}
+
+.dm-insights__title img,
+.dm-dash__nav-label img {
+  display: block;
+  flex-shrink: 0;
+}
+
+.dm-insights__download {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 2px solid #1c40ca;
+  border-radius: 4px;
+  background: #fff;
+  color: #1c40ca;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow var(--dash-shine-ease);
+}
+
+.dm-insights__download:hover {
+  box-shadow: var(--dash-shine-glow);
+}
+
+.dm-insights__download img {
+  display: block;
+}
+
+.dm-insights__period-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dm-insights__period {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #5d6871;
+}
+
+.dm-insights__body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 16px;
+  border-radius: 4px;
+  background: var(--dash-bg);
+}
+
+.dm-insights__flows-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.dm-insights__flows {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dm-insights__flow-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dm-insights__flow-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: -0.14px;
+  color: #5d6871;
+}
+
+.dm-insights__flow-pair {
+  display: flex;
+}
+
+.dm-insights__flow-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+}
+
+.dm-insights__flow-cell--start {
+  padding: 10px 20px 10px 16px;
+  box-shadow: inset -1px 0 #d7d9db;
+  border-radius: 4px 0 0 4px;
+}
+
+.dm-insights__flow-cell--end {
+  padding: 10px 16px 10px 20px;
+  border-radius: 0 4px 4px 0;
+}
+
+.dm-insights__flow-label {
+  font-size: 13px;
+  line-height: 18px;
+  text-transform: uppercase;
+  color: #35424d;
+}
+
+.dm-insights__flow-value {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #20282e;
+}
+
+.dm-insights__flow-cell .dm-dash__badge {
+  padding: 2px 5px 2px 7px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* Tucks into the metrics' trailing space, as the Figma frames overlap */
+.dm-insights__legend {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-insights__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #35424d;
+}
+
+.dm-insights__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.dm-insights__card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1 1 370px;
+  min-width: min(370px, 100%);
+  max-width: 566px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 20px 16px;
+  border: 1px solid #eceeee;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 1.5px rgba(114, 114, 114, 0.25);
+  box-sizing: border-box;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--dash-shine-ease),
+    box-shadow var(--dash-shine-ease);
+}
+
+.dm-insights__card:hover,
+.dm-insights__card:focus-visible,
+.dm-insights__card:focus-within {
+  border-color: #5d7df6;
+  box-shadow: 0 2px 1.5px #b2ceff;
+}
+
+.dm-insights__card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dm-insights__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.dm-insights__card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.16px;
+  text-transform: uppercase;
+  color: #5d6871;
+}
+
+.dm-insights__card-title img {
+  display: block;
+}
+
+.dm-insights__feedback {
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity var(--dash-shine-ease);
+}
+
+.dm-insights__card:hover .dm-insights__feedback,
+.dm-insights__card:focus-within .dm-insights__feedback {
+  opacity: 1;
+}
+
+.dm-insights__feedback-btn {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 0;
+  border-radius: 6.667px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--dash-shine-ease);
+}
+
+.dm-insights__feedback-btn:hover {
+  background: #f0f2ff;
+}
+
+.dm-insights__feedback-btn img {
+  display: block;
+}
+
+.dm-insights__status-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dm-insights__status {
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 16px;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.dm-insights__status--at-risk {
+  background: #990800;
+}
+
+.dm-insights__status--stable {
+  background: #e66605;
+}
+
+.dm-insights__status--on-track {
+  background: #007a39;
+}
+
+.dm-insights__confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 16px;
+  color: #6b6b6b;
+}
+
+.dm-insights__confidence strong {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  color: #005728;
+}
+
+.dm-insights__confidence img {
+  display: block;
+}
+
+.dm-insights__summary {
+  margin: 0;
+  min-height: 60px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.2px;
+  color: #35424d;
+}
+
+.dm-insights__card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.dm-insights__contributors {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 16px;
+  color: #5d6871;
+}
+
+.dm-insights__contributor-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #f6f7f7;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dm-insights__contributor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dm-insights__divider {
+  font-size: 11px;
+  font-weight: 400;
+  color: #cbced8;
+}
+
+.dm-insights__know-how {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #1c40ca;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dm-insights__know-how:hover {
+  text-decoration: underline;
+}
+
+.dm-insights__know-how img {
+  display: block;
+  transition: transform var(--dash-shine-ease);
+}
+
+.dm-insights__know-how:hover img {
+  transform: translateX(2px);
+}
+
+.dm-insights__disclaimer {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: #868e94;
+}
+
+.dm-dash__nav-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dm-dash__nav-item .dm-dash__nav-sparkle {
+  width: 16px;
+  height: 16px;
+}
+
+.dm-dash__nav-item .dm-dash__nav-beta {
+  width: 24px;
+  height: 12.92px;
+}
+
+.dm-dash__nav-item.is-active .dm-dash__nav-label > span {
+  color: #35424d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-insights__card,
+  .dm-insights__feedback,
+  .dm-insights__know-how img {
+    transition: none;
+  }
+}

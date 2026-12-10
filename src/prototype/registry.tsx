@@ -4,6 +4,7 @@ import LoaderPage from '../flows/flow-a/dot-matrix/LoaderPage'
 import NotePage from '../flows/flow-a/dot-matrix/NotePage'
 import NewYearNotePage from '../flows/flow-a/dot-matrix/NewYearNotePage'
 import SignupPage from '../flows/flow-a/dot-matrix/SignupPage'
+import ThanksNotePage from '../flows/flow-a/dot-matrix/ThanksNotePage'
 import PixelArtSignupPage from '../flows/flow-b/pixel-art/SignupPage'
 import PixelArtLoaderPage from '../flows/flow-b/pixel-art/LoaderPage'
 import PixelArtNotePage from '../flows/flow-b/pixel-art/NotePage'
@@ -40,6 +41,12 @@ export const pageRegistry: Record<
       signup: SignupPage,
       loader: LoaderPage,
       note: NewYearNotePage,
+      dashboard: DashboardPage,
+    },
+    thanks: {
+      signup: SignupPage,
+      loader: LoaderPage,
+      note: ThanksNotePage,
       dashboard: DashboardPage,
     },
   },

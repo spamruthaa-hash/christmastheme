@@ -310,6 +310,152 @@
   z-index: 1;
 }
 
+/* Figma 1072:25221: content starts 29px below the header to clear the garland band */
+.dm-dash__main--garland {
+  padding-top: 29px;
+}
+
+/* Figma 1183:18586: 95px band of falling dot snow with the garland pinned top-right */
+.dm-dash__garland-band {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  right: 0;
+  height: 95px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Much dimmer behind the greeting text, easing back to full strength further right */
+.dm-dash__snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.22) 0,
+    rgba(0, 0, 0, 0.22) 330px,
+    #000 470px
+  );
+  mask-image: linear-gradient(
+    to right,
+    rgba(0, 0, 0, 0.22) 0,
+    rgba(0, 0, 0, 0.22) 330px,
+    #000 470px
+  );
+}
+
+.dm-dash__fall {
+  position: absolute;
+  top: 0;
+  width: 2.31px;
+  height: 2.17px;
+  opacity: 0;
+  animation: dm-dash-snowfall 12s linear infinite;
+  will-change: transform, opacity;
+}
+
+.dm-dash__fall--flake {
+  width: 8.6px;
+  height: 14.8px;
+}
+
+.dm-dash__fall i {
+  position: absolute;
+  width: 2.31px;
+  height: 2.17px;
+  border-radius: 50%;
+}
+
+/* Falls from -16px to 100px; fading starts halfway down the 95px band (~47px) */
+@keyframes dm-dash-snowfall {
+  0% {
+    opacity: 0;
+    transform: translate(0, -16px);
+  }
+  12% {
+    opacity: var(--fall-opacity);
+  }
+  50% {
+    transform: translate(var(--fall-drift), 42px);
+  }
+  54% {
+    opacity: var(--fall-opacity);
+  }
+  90% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 100px);
+  }
+}
+
+.dm-dash__garland {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  width: 333px;
+  height: 94px;
+  line-height: 0;
+}
+
+.dm-dash__garland-art,
+.dm-dash__garland-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dm-dash__garland-falling {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.dm-dash__garland-fall {
+  position: absolute;
+  border-radius: 50%;
+  opacity: var(--fall-opacity, 1);
+  transform: translate(-50%, -50%);
+  animation-name: dm-dash-garland-shake-off;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.85, 0.6);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+@keyframes dm-dash-garland-shake-off {
+  0% {
+    opacity: var(--fall-opacity, 1);
+    transform: translate(-50%, -50%);
+  }
+  12% {
+    transform: translate(calc(-50% + var(--fall-drift) * 0.2), calc(-50% + 2px));
+  }
+  60% {
+    opacity: var(--fall-opacity, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--fall-drift)), calc(-50% + var(--fall-distance)));
+  }
+}
+
+@media (max-width: 900px) {
+  .dm-dash__garland {
+    width: 222px;
+    height: 63px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-dash__fall {
+    animation: none;
+    opacity: var(--fall-opacity);
+    transform: translateY(var(--fall-start));
+  }
+}
+
 @media (max-width: 1280px) {
   .dm-dash__pixel-santa {
     right: clamp(16px, 9vw, 118px);
@@ -978,7 +1124,8 @@
 .dm-dash__trend-panel,
 .dm-dash__tat-card,
 .dm-dash__stage-chart,
-.dm-dash__milestone {
+.dm-dash__milestone,
+.dm-insights__download {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -992,7 +1139,9 @@
 .dm-dash__trend-panel::after,
 .dm-dash__tat-card::after,
 .dm-dash__stage-chart::after,
-.dm-dash__milestone::after {
+.dm-dash__milestone::after,
+.dm-insights__card::after,
+.dm-insights__download::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1031,7 +1180,9 @@
 .dm-dash__trend-panel:hover::after,
 .dm-dash__tat-card:hover::after,
 .dm-dash__stage-chart:hover::after,
-.dm-dash__milestone:hover::after {
+.dm-dash__milestone:hover::after,
+.dm-insights__card:hover::after,
+.dm-insights__download:hover::after {
   opacity: 1;
   animation: dm-dash-spark 900ms ease-out;
 }
@@ -1073,7 +1224,9 @@
   .dm-dash__trend-panel:hover::after,
   .dm-dash__tat-card:hover::after,
   .dm-dash__stage-chart:hover::after,
-  .dm-dash__milestone:hover::after {
+  .dm-dash__milestone:hover::after,
+  .dm-insights__card:hover::after,
+  .dm-insights__download:hover::after {
     animation: none;
     opacity: 0.6;
     background-position: 50% 0;

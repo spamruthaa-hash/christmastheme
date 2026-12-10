@@ -8,18 +8,45 @@ import {
 } from 'react'
 import winterSvg from '../../../assets/dot-matrix/login/winter-vector.svg?raw'
 import starsSvg from '../../../assets/dot-matrix/login/stars.svg?raw'
+import { paletteColor, useDotPalette } from '../../../prototype/palette'
 
-const BASE_FILL = '#B3C3FE'
-const HIGHLIGHT_FILL = '#6E89E8'
-const PRESS_FILL = '#4F6FD6'
+const HEX_FILL = /^#[0-9a-f]{6}$/i
+const SNOW_DOT_FILL = '#B3C3FE'
 const CANVAS_DOT_FILL = '#EBEEFF'
+const DEEP_FILL = '#132A8F'
 const ILLUSTRATION_DOT_SIZE_SVG = 1.63
-const HOVER_RADIUS = 52
-const HOVER_RADIUS_SQ = HOVER_RADIUS * HOVER_RADIUS
-const PRESS_RADIUS = 58
-const PRESS_RADIUS_SQ = PRESS_RADIUS * PRESS_RADIUS
-const PRESS_DURATION_MS = 520
-const PRESS_NUDGE = 1.05
+const TREE_DOT_DIAMETER_SVG = 1.76
+const DOT_SPACING = 4.8
+
+// Hover: crisp dark circle ~8 dots across
+const BRUSH_CUTOFF = DOT_SPACING * 4
+const BRUSH_CUTOFF_SQ = BRUSH_CUTOFF * BRUSH_CUTOFF
+const BRUSH_STRENGTH = 1
+const BRUSH_IN_MS = 160
+const BRUSH_OUT_MS = 700
+const BRUSH_STAGGER_MS = 30
+const NEAR_TREES_SQ = 20 * 20
+
+// Click: darken the dot, ripple 2–3 dots outward
+const CLICK_HIT_SQ = (DOT_SPACING * 1.6) ** 2
+const PULSE_RADIUS = DOT_SPACING * 2.6
+const PULSE_BAND = DOT_SPACING * 1.1
+const PULSE_MS = 640
+const PULSE_STRENGTH = 0.6
+const CENTER_MS = 900
+const CENTER_STRENGTH = 0.9
+
+// Click: a few dots shake loose and fall like snow
+const SHAKE_RADIUS_SQ = (DOT_SPACING * 1.9) ** 2
+const SHAKE_MAX_DOTS = 7
+const SHAKE_HIDE_MS = 2600
+const SHAKE_LIFETIME_MS = 2000
+const REAPPEAR_MS = 1600
+const REAPPEAR_STAGGER_MS = 500
+
+// Drag: knock snow off every ~2 dots travelled across the foliage
+const DRAG_HIT_SPACING_SQ = (DOT_SPACING * 2) ** 2
+
 const TRAIL_SPACING_PX = 7
 const TRAIL_LIFETIME_MS = 1400
 const TRAIL_MAX_POINTS = 80
@@ -37,9 +64,21 @@ type Snowflake = {
 
 type DotIndex = {
   el: SVGPathElement
+  origFill: string
+  baseFill: string
+  opacity: number
   x: number
   y: number
-  clashSeed: number
+  seed: number
+  brush: number
+  pulse: number
+  hidden: boolean
+}
+
+type Pulse = {
+  startedAt: number
+  center: DotIndex
+  neighbors: { dot: DotIndex; dist: number }[]
 }
 
 type PointerSvgPoint = {
@@ -59,6 +98,19 @@ type CanvasCursorState = {
   x: number
   y: number
   dotSize: number
+}
+
+type FallingDot = {
+  id: number
+  x: number
+  y: number
+  size: number
+  color: string
+  opacity: number
+  fall: number
+  drift: number
+  duration: number
+  delay: number
 }
 
 function createSnowflakes(count: number): Snowflake[] {
@@ -98,18 +150,32 @@ function withPreserveAspectRatio(svgMarkup: string): string {
   )
 }
 
+function fillTransition(durationMs: number, delayMs: number): string {
+  return `fill ${durationMs}ms ease ${delayMs}ms, opacity ${REAPPEAR_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`
+}
+
 export default function LoginAmbiance() {
+  const palette = useDotPalette()
   const layerRef = useRef<HTMLDivElement>(null)
   const winterRef = useRef<HTMLDivElement>(null)
+  const starsRef = useRef<HTMLDivElement>(null)
   const dotsRef = useRef<DotIndex[]>([])
-  const hoverDotsRef = useRef<Set<SVGPathElement>>(new Set())
-  const pressDotsRef = useRef<Set<SVGPathElement>>(new Set())
-  const pressFrameRef = useRef<number | null>(null)
-  const hoverPointRef = useRef<PointerSvgPoint | null>(null)
+  const brushedRef = useRef<Set<DotIndex>>(new Set())
+  const pulsesRef = useRef<Pulse[]>([])
+  const pulsedRef = useRef<Set<DotIndex>>(new Set())
+  const pulseFrameRef = useRef<number | null>(null)
+  const brushFrameRef = useRef<number | null>(null)
+  const brushPointRef = useRef<PointerSvgPoint | null>(null)
+  const deepFillRef = useRef(DEEP_FILL)
   const trailRef = useRef<TrailPoint[]>([])
   const trailIdRef = useRef(0)
   const lastTrailScreenRef = useRef<{ x: number; y: number } | null>(null)
   const trailRafRef = useRef<number | null>(null)
+  const fallingIdRef = useRef(0)
+  const timersRef = useRef<number[]>([])
+  const draggingRef = useRef(false)
+  const lastDragHitRef = useRef<PointerSvgPoint | null>(null)
+  const [fallingDots, setFallingDots] = useState<FallingDot[]>([])
   const [reducedMotion, setReducedMotion] = useState(false)
   const [nowMs, setNowMs] = useState(() => performance.now())
   const [canvasCursor, setCanvasCursor] = useState<CanvasCursorState>({
@@ -122,12 +188,18 @@ export default function LoginAmbiance() {
   const winterMarkup = useMemo(() => withPreserveAspectRatio(winterSvg), [])
   const starsMarkup = useMemo(() => withPreserveAspectRatio(starsSvg), [])
 
-  const isNearTreeDots = (cursor: PointerSvgPoint) =>
-    dotsRef.current.some((dot) => {
-      const dx = dot.x - cursor.x
-      const dy = dot.y - cursor.y
-      return dx * dx + dy * dy <= HOVER_RADIUS_SQ
-    })
+  const later = (fn: () => void, ms: number) => {
+    const timer = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== timer)
+      fn()
+    }, ms)
+    timersRef.current.push(timer)
+  }
+
+  const restingFill = (dot: DotIndex) =>
+    dot.brush > 0
+      ? mixHex(dot.baseFill, deepFillRef.current, dot.brush * BRUSH_STRENGTH)
+      : dot.baseFill
 
   const getRenderedDotSize = () => {
     const svg = winterRef.current?.querySelector('svg')
@@ -169,6 +241,16 @@ export default function LoginAmbiance() {
     }
   }, [reducedMotion, canvasCursor.visible])
 
+  useEffect(
+    () => () => {
+      timersRef.current.forEach((timer) => window.clearTimeout(timer))
+      timersRef.current = []
+      if (pulseFrameRef.current !== null) cancelAnimationFrame(pulseFrameRef.current)
+      if (brushFrameRef.current !== null) cancelAnimationFrame(brushFrameRef.current)
+    },
+    [],
+  )
+
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => setReducedMotion(media.matches)
@@ -178,43 +260,54 @@ export default function LoginAmbiance() {
   }, [])
 
   useEffect(() => {
-    const root = winterRef.current
-    if (!root) return
-
-    const svg = root.querySelector('svg')
+    const svg = winterRef.current?.querySelector('svg')
     if (!svg) return
 
     const indexed: DotIndex[] = []
-    const paths = svg.querySelectorAll('path')
-    paths.forEach((path) => {
-      if (path.getAttribute('fill')?.toLowerCase() !== BASE_FILL.toLowerCase()) {
-        return
-      }
+    svg.querySelectorAll('path').forEach((path) => {
+      const origFill = path.getAttribute('fill') ?? ''
+      if (!HEX_FILL.test(origFill)) return
       const d = path.getAttribute('d')
       if (!d) return
       const center = pathCenter(d)
       if (!center) return
-      // Landscape / tree dots sit in the lower illustration band
-      if (center.y < 480) return
-      path.style.transition = 'fill 120ms ease, transform 120ms ease'
       indexed.push({
         el: path,
+        origFill,
+        baseFill: origFill,
+        opacity: Number(path.getAttribute('opacity') ?? 1),
         x: center.x,
         y: center.y,
-        clashSeed: Math.sin(center.x * 12.989 + center.y * 78.233),
+        seed: (Math.sin(center.x * 12.989 + center.y * 78.233) + 1) / 2,
+        brush: 0,
+        pulse: 0,
+        hidden: false,
       })
     })
 
     dotsRef.current = indexed
-
     return () => {
-      if (pressFrameRef.current !== null) {
-        cancelAnimationFrame(pressFrameRef.current)
-      }
-      resetAllDots()
       dotsRef.current = []
     }
   }, [winterMarkup])
+
+  // Recolour every artwork layer when the Blue / Brand palette changes
+  useEffect(() => {
+    deepFillRef.current = paletteColor(DEEP_FILL, palette)
+
+    for (const dot of dotsRef.current) {
+      dot.baseFill = paletteColor(dot.origFill, palette)
+      dot.el.style.transition = fillTransition(400, 0)
+      dot.el.style.fill = restingFill(dot)
+    }
+
+    starsRef.current?.querySelectorAll('path').forEach((path) => {
+      const orig = path.dataset.origFill ?? path.getAttribute('fill') ?? ''
+      if (!HEX_FILL.test(orig)) return
+      path.dataset.origFill = orig
+      path.setAttribute('fill', paletteColor(orig, palette))
+    })
+  }, [palette, winterMarkup, starsMarkup])
 
   const getSvgPoint = (
     event: ReactPointerEvent<HTMLDivElement>,
@@ -230,51 +323,83 @@ export default function LoginAmbiance() {
     return { x: cursor.x, y: cursor.y }
   }
 
-  const applyHoverHighlights = (cursor: PointerSvgPoint | null) => {
-    const nextHover = new Set<SVGPathElement>()
+  const applyBrush = (cursor: PointerSvgPoint | null) => {
+    const next = new Set<DotIndex>()
 
     if (cursor) {
       for (const dot of dotsRef.current) {
         const dx = dot.x - cursor.x
         const dy = dot.y - cursor.y
         const distSq = dx * dx + dy * dy
-        if (distSq > HOVER_RADIUS_SQ) continue
+        if (distSq > BRUSH_CUTOFF_SQ) continue
 
-        const t = 1 - Math.sqrt(distSq) / HOVER_RADIUS
-        if (!pressDotsRef.current.has(dot.el)) {
-          const fill =
-            t > 0.55 ? HIGHLIGHT_FILL : mixHex(BASE_FILL, HIGHLIGHT_FILL, t)
-          dot.el.setAttribute('fill', fill)
-        }
-        nextHover.add(dot.el)
+        const level = 1
+        next.add(dot)
+        if (level === dot.brush) continue
+
+        const rising = level > dot.brush
+        dot.brush = level
+        if (dot.pulse > 0) continue
+        const delay = Math.round(
+          (Math.sqrt(distSq) / BRUSH_CUTOFF) * BRUSH_STAGGER_MS,
+        )
+        dot.el.style.transition = fillTransition(
+          rising ? BRUSH_IN_MS : BRUSH_OUT_MS,
+          delay,
+        )
+        dot.el.style.fill = restingFill(dot)
       }
     }
 
-    hoverDotsRef.current.forEach((el) => {
-      if (!nextHover.has(el) && !pressDotsRef.current.has(el)) {
-        el.setAttribute('fill', BASE_FILL)
-      }
+    brushedRef.current.forEach((dot) => {
+      if (next.has(dot)) return
+      dot.brush = 0
+      if (dot.pulse > 0) return
+      dot.el.style.transition = fillTransition(
+        BRUSH_OUT_MS,
+        Math.round(dot.seed * 120),
+      )
+      dot.el.style.fill = restingFill(dot)
     })
-    hoverDotsRef.current = nextHover
+    brushedRef.current = next
   }
 
-  const clearDotMotion = (el: SVGPathElement) => {
-    el.setAttribute('fill', BASE_FILL)
-    el.style.transform = ''
+  const scheduleBrush = (cursor: PointerSvgPoint | null) => {
+    brushPointRef.current = cursor
+    if (brushFrameRef.current !== null) return
+    brushFrameRef.current = requestAnimationFrame(() => {
+      brushFrameRef.current = null
+      applyBrush(brushPointRef.current)
+    })
   }
 
-  const resetAllDots = () => {
-    hoverDotsRef.current.forEach((el) => clearDotMotion(el))
-    pressDotsRef.current.forEach((el) => clearDotMotion(el))
-    hoverDotsRef.current.clear()
-    pressDotsRef.current.clear()
+  const nearestTreeDot = (cursor: PointerSvgPoint) => {
+    let best: DotIndex | null = null
+    let bestSq = Infinity
+    for (const dot of dotsRef.current) {
+      const dx = dot.x - cursor.x
+      const dy = dot.y - cursor.y
+      const distSq = dx * dx + dy * dy
+      if (distSq < bestSq) {
+        bestSq = distSq
+        best = dot
+      }
+    }
+    return { dot: best, distSq: bestSq }
   }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (reducedMotion) return
     const cursor = getSvgPoint(event)
-    hoverPointRef.current = cursor
-    applyHoverHighlights(cursor)
+    scheduleBrush(cursor)
+
+    if (draggingRef.current && cursor) {
+      if (event.buttons & 1) {
+        dragAcrossTrees(cursor)
+      } else {
+        endDrag()
+      }
+    }
 
     const layer = layerRef.current
     if (!layer || !cursor) {
@@ -282,8 +407,7 @@ export default function LoginAmbiance() {
       return
     }
 
-    const nearTrees = isNearTreeDots(cursor)
-    if (nearTrees) {
+    if (nearestTreeDot(cursor).distSq <= NEAR_TREES_SQ) {
       clearCanvasTrail()
       return
     }
@@ -337,100 +461,176 @@ export default function LoginAmbiance() {
   }
 
   const handlePointerLeave = () => {
-    hoverPointRef.current = null
     clearCanvasTrail()
-    hoverDotsRef.current.forEach((el) => {
-      if (!pressDotsRef.current.has(el)) {
-        clearDotMotion(el)
+    scheduleBrush(null)
+    endDrag()
+  }
+
+  const runPulses = () => {
+    if (pulseFrameRef.current !== null) return
+
+    const tick = (now: number) => {
+      const levels = new Map<DotIndex, number>()
+      pulsesRef.current = pulsesRef.current.filter(
+        (pulse) => now - pulse.startedAt < Math.max(PULSE_MS, CENTER_MS),
+      )
+
+      for (const pulse of pulsesRef.current) {
+        const elapsed = now - pulse.startedAt
+        const t = Math.min(1, elapsed / PULSE_MS)
+        const ring = t * PULSE_RADIUS
+        const fade = Math.pow(1 - t, 1.2)
+        for (const { dot, dist } of pulse.neighbors) {
+          const wave =
+            Math.max(0, 1 - Math.abs(dist - ring) / PULSE_BAND) *
+            fade *
+            PULSE_STRENGTH
+          if (wave > (levels.get(dot) ?? 0)) levels.set(dot, wave)
+        }
+        const centerT = Math.min(1, elapsed / CENTER_MS)
+        const centerLevel = CENTER_STRENGTH * (1 - centerT * centerT)
+        if (centerLevel > (levels.get(pulse.center) ?? 0)) {
+          levels.set(pulse.center, centerLevel)
+        }
+      }
+
+      levels.forEach((level, dot) => {
+        dot.pulse = level
+        dot.el.style.transition = `opacity ${REAPPEAR_MS}ms cubic-bezier(0.4, 0, 0.2, 1)`
+        const resting = restingFill(dot)
+        dot.el.style.fill = mixHex(resting, deepFillRef.current, level)
+        pulsedRef.current.add(dot)
+      })
+
+      pulsedRef.current.forEach((dot) => {
+        if (levels.has(dot)) return
+        dot.pulse = 0
+        dot.el.style.transition = fillTransition(260, 0)
+        dot.el.style.fill = restingFill(dot)
+        pulsedRef.current.delete(dot)
+      })
+
+      if (pulsesRef.current.length > 0 || pulsedRef.current.size > 0) {
+        pulseFrameRef.current = requestAnimationFrame(tick)
+      } else {
+        pulseFrameRef.current = null
+      }
+    }
+
+    pulseFrameRef.current = requestAnimationFrame(tick)
+  }
+
+  const shakeLooseSnow = (center: DotIndex) => {
+    const svg = winterRef.current?.querySelector('svg')
+    const layer = layerRef.current
+    const ctm = svg?.getScreenCTM()
+    if (!svg || !layer || !ctm) return
+    const rect = layer.getBoundingClientRect()
+
+    const cluster = dotsRef.current
+      .filter((dot) => {
+        if (dot.hidden) return false
+        const dx = dot.x - center.x
+        const dy = dot.y - center.y
+        return dx * dx + dy * dy <= SHAKE_RADIUS_SQ
+      })
+      .sort(() => Math.random() - 0.5)
+      .slice(0, SHAKE_MAX_DOTS)
+    if (cluster.length === 0) return
+
+    const size = Math.max(1.4, TREE_DOT_DIAMETER_SVG * Math.abs(ctm.a))
+    const falling: FallingDot[] = cluster.map((dot, index) => {
+      dot.hidden = true
+      dot.el.style.transition = 'opacity 60ms linear'
+      dot.el.style.opacity = '0'
+      return {
+        id: fallingIdRef.current++,
+        x: ctm.a * dot.x + ctm.e - rect.left,
+        y: ctm.d * dot.y + ctm.f - rect.top,
+        size,
+        color: dot.baseFill,
+        opacity: dot.opacity,
+        fall: 45 + Math.random() * 55,
+        drift: -10 + Math.random() * 20,
+        duration: 1000 + Math.random() * 600,
+        delay: index * 35 + Math.random() * 60,
       }
     })
-    hoverDotsRef.current.clear()
+
+    const ids = new Set(falling.map((dot) => dot.id))
+    setFallingDots((prev) => [...prev, ...falling])
+
+    later(() => {
+      setFallingDots((prev) => prev.filter((dot) => !ids.has(dot.id)))
+    }, SHAKE_LIFETIME_MS)
+
+    later(() => {
+      for (const dot of cluster) {
+        dot.hidden = false
+        const delay = Math.round(Math.random() * REAPPEAR_STAGGER_MS)
+        dot.el.style.transition = `fill 260ms ease, opacity ${REAPPEAR_MS}ms cubic-bezier(0.4, 0, 0.2, 1) ${delay}ms`
+        dot.el.style.opacity = ''
+      }
+    }, SHAKE_HIDE_MS)
+  }
+
+  const knockSnowAt = (cursor: PointerSvgPoint) => {
+    const { dot: center, distSq } = nearestTreeDot(cursor)
+    if (!center || distSq > CLICK_HIT_SQ) return false
+
+    const neighbors = dotsRef.current
+      .map((dot) => ({
+        dot,
+        dist: Math.hypot(dot.x - center.x, dot.y - center.y),
+      }))
+      .filter(({ dot, dist }) => dot !== center && dist <= PULSE_RADIUS + PULSE_BAND)
+
+    pulsesRef.current.push({ startedAt: performance.now(), center, neighbors })
+    runPulses()
+    shakeLooseSnow(center)
+    return true
   }
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (reducedMotion) return
     if (event.button !== 0) return
 
+    draggingRef.current = true
+    lastDragHitRef.current = null
     const cursor = getSvgPoint(event)
-    if (!cursor) return
-
-    const affected = dotsRef.current.filter((dot) => {
-      const dx = dot.x - cursor.x
-      const dy = dot.y - cursor.y
-      return dx * dx + dy * dy <= PRESS_RADIUS_SQ
-    })
-    if (affected.length === 0) return
-
-    if (pressFrameRef.current !== null) {
-      cancelAnimationFrame(pressFrameRef.current)
-      pressFrameRef.current = null
+    if (cursor && knockSnowAt(cursor)) {
+      lastDragHitRef.current = cursor
     }
+  }
 
-    pressDotsRef.current.forEach((el) => {
-      el.style.transform = ''
-      if (!hoverDotsRef.current.has(el)) {
-        el.setAttribute('fill', BASE_FILL)
-      }
-    })
-    pressDotsRef.current = new Set(affected.map((dot) => dot.el))
+  const endDrag = () => {
+    draggingRef.current = false
+    lastDragHitRef.current = null
+  }
 
-    const startedAt = performance.now()
-
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - startedAt) / PRESS_DURATION_MS)
-      // Soft press in, then ease back out
-      const press =
-        progress < 0.35
-          ? progress / 0.35
-          : 1 - (progress - 0.35) / 0.65
-      const eased = Math.sin(press * Math.PI * 0.5)
-
-      for (const dot of affected) {
-        const dx = dot.x - cursor.x
-        const dy = dot.y - cursor.y
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        const falloff = 1 - dist / PRESS_RADIUS
-        const strength = Math.max(0, falloff) * eased
-
-        const fill = mixHex(HIGHLIGHT_FILL, PRESS_FILL, 0.35 + strength * 0.65)
-        dot.el.setAttribute('fill', fill)
-
-        // Gentle inward settle with a tiny clash so dots feel pressed together
-        const angle = Math.atan2(dy, dx)
-        const clash = dot.clashSeed * 0.45
-        const nudge = strength * PRESS_NUDGE
-        const px = -Math.cos(angle) * nudge + -Math.sin(angle) * clash * nudge
-        const py = -Math.sin(angle) * nudge + Math.cos(angle) * clash * nudge
-        dot.el.style.transform = `translate(${px.toFixed(2)}px, ${py.toFixed(2)}px)`
-      }
-
-      if (progress < 1) {
-        pressFrameRef.current = requestAnimationFrame(tick)
-        return
-      }
-
-      pressDotsRef.current.forEach((el) => {
-        el.style.transform = ''
-        if (!hoverDotsRef.current.has(el)) {
-          el.setAttribute('fill', BASE_FILL)
-        }
-      })
-      pressDotsRef.current.clear()
-      pressFrameRef.current = null
-      applyHoverHighlights(hoverPointRef.current)
+  const dragAcrossTrees = (cursor: PointerSvgPoint) => {
+    const last = lastDragHitRef.current
+    if (last) {
+      const dx = cursor.x - last.x
+      const dy = cursor.y - last.y
+      if (dx * dx + dy * dy < DRAG_HIT_SPACING_SQ) return
     }
-
-    pressFrameRef.current = requestAnimationFrame(tick)
+    if (knockSnowAt(cursor)) {
+      lastDragHitRef.current = cursor
+    }
   }
 
   return (
     <div
       ref={layerRef}
       className={`login-ambiance${reducedMotion ? ' login-ambiance--static' : ''}`}
+      style={{ '--login-dot': paletteColor(SNOW_DOT_FILL, palette) } as CSSProperties}
       aria-hidden="true"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onPointerDown={handlePointerDown}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
     >
       <div
         ref={winterRef}
@@ -439,6 +639,7 @@ export default function LoginAmbiance() {
       />
 
       <div
+        ref={starsRef}
         className="login-ambiance__stars"
         dangerouslySetInnerHTML={{ __html: starsMarkup }}
       />
@@ -466,10 +667,37 @@ export default function LoginAmbiance() {
         </div>
       ) : null}
 
+      {!reducedMotion && fallingDots.length > 0 ? (
+        <div className="login-ambiance__falling-layer">
+          {fallingDots.map((dot) => (
+            <span
+              key={dot.id}
+              className="login-ambiance__falling-dot"
+              style={
+                {
+                  left: `${dot.x}px`,
+                  top: `${dot.y}px`,
+                  width: `${dot.size}px`,
+                  height: `${dot.size}px`,
+                  background: dot.color,
+                  '--fall-opacity': dot.opacity,
+                  '--fall-distance': `${dot.fall}px`,
+                  '--fall-drift': `${dot.drift}px`,
+                  animationDuration: `${dot.duration}ms`,
+                  animationDelay: `${dot.delay}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      ) : null}
+
       {!reducedMotion ? (
         <div
           className="login-ambiance__canvas-layer"
-          style={{ '--brush-color': CANVAS_DOT_FILL } as CSSProperties}
+          style={
+            { '--brush-color': paletteColor(CANVAS_DOT_FILL, palette) } as CSSProperties
+          }
         >
           {trailRef.current.map((point) => {
             const age = nowMs - point.bornAt
@@ -479,15 +707,13 @@ export default function LoginAmbiance() {
               <span
                 key={point.id}
                 className="login-ambiance__canvas-dot login-ambiance__canvas-dot--trail"
-                style={
-                  {
-                    left: `${point.x}%`,
-                    top: `${point.y}%`,
-                    width: `${canvasCursor.dotSize}px`,
-                    height: `${canvasCursor.dotSize}px`,
-                    opacity: 0.2 + life * 0.75,
-                  } as CSSProperties
-                }
+                style={{
+                  left: `${point.x}%`,
+                  top: `${point.y}%`,
+                  width: `${canvasCursor.dotSize}px`,
+                  height: `${canvasCursor.dotSize}px`,
+                  opacity: 0.2 + life * 0.75,
+                }}
               />
             )
           })}

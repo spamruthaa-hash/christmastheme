@@ -47,11 +47,7 @@
 }
 
 .loader-screen__logo {
-  display: block;
-  width: 168px;
-  height: 40px;
-  object-fit: contain;
-  user-select: none;
+  pointer-events: auto;
 }
 
 .loader-screen__track {

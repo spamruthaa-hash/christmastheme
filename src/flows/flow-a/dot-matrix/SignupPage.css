@@ -132,6 +132,45 @@
   overflow: hidden;
 }
 
+.login-ambiance__falling-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.login-ambiance__falling-dot {
+  position: absolute;
+  border-radius: 50%;
+  opacity: var(--fall-opacity, 1);
+  transform: translate(-50%, -50%);
+  animation-name: login-snow-shake-off;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.85, 0.6);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+@keyframes login-snow-shake-off {
+  0% {
+    opacity: var(--fall-opacity, 1);
+    transform: translate(-50%, -50%);
+  }
+  12% {
+    transform: translate(calc(-50% + var(--fall-drift) * 0.2), calc(-50% + 2px));
+  }
+  60% {
+    opacity: var(--fall-opacity, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+      calc(-50% + var(--fall-drift)),
+      calc(-50% + var(--fall-distance))
+    );
+  }
+}
+
 .login-ambiance__canvas-dot {
   position: absolute;
   border-radius: 50%;
@@ -174,310 +213,6 @@
 
 .login-ambiance__canvas-dot--w {
   transform: translate(calc(-50% - var(--dot-gap, 5px)), -50%);
-}
-
-.login-logo {
-  position: relative;
-  width: 170px;
-  height: 49px;
-  flex-shrink: 0;
-  outline: none;
-  cursor: default;
-}
-
-.login-logo__image {
-  display: block;
-  width: 170px;
-  height: 49px;
-  pointer-events: none;
-  user-select: none;
-}
-
-.login-logo__fx {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 48px;
-  height: 48px;
-  pointer-events: none;
-}
-
-.login-logo__emblem-glow {
-  position: absolute;
-  inset: 0;
-  border-radius: 7.8px;
-  background: transparent;
-  box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0);
-  filter: drop-shadow(0 2px 3px rgba(0, 64, 92, 0));
-}
-
-.login-logo__fx--play .login-logo__emblem-glow {
-  animation: login-logo-emblem 5s ease-in-out forwards;
-}
-
-.login-logo__snow {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 47px;
-  height: 47px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.login-logo__snowflake {
-  position: absolute;
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-.login-logo__fx--play .login-logo__snowflake {
-  animation: login-logo-snow 5s linear forwards;
-  animation-delay: calc((var(--snow-delay, 0.13) - 0.13) * 5s);
-}
-
-.login-logo__stroke {
-  position: absolute;
-  height: 2.1px;
-  border-radius: 1.05px;
-  background: #fff;
-  transform-origin: 50% 50%;
-}
-
-.login-logo__stroke--1 {
-  top: 15.76px;
-  left: 15.08px;
-  width: 16.604px;
-}
-
-.login-logo__stroke--2 {
-  top: 20.31px;
-  left: 18.04px;
-  width: 10.688px;
-}
-
-.login-logo__stroke--3 {
-  top: 24.86px;
-  left: 17.6px;
-  width: 11.562px;
-}
-
-.login-logo__stroke--4 {
-  top: 29.4px;
-  left: 16.95px;
-  width: 12.866px;
-}
-
-.login-logo__stroke--5 {
-  top: 33.95px;
-  left: 15.9px;
-  width: 14.964px;
-}
-
-.login-logo__fx--play .login-logo__stroke {
-  animation-duration: 5s;
-  animation-timing-function: ease-in-out;
-  animation-fill-mode: forwards;
-}
-
-.login-logo__fx--play .login-logo__stroke--1 {
-  animation-name: login-stroke-1;
-}
-
-.login-logo__fx--play .login-logo__stroke--2 {
-  animation-name: login-stroke-2;
-}
-
-.login-logo__fx--play .login-logo__stroke--3 {
-  animation-name: login-stroke-3;
-}
-
-.login-logo__fx--play .login-logo__stroke--4 {
-  animation-name: login-stroke-4;
-}
-
-.login-logo__fx--play .login-logo__stroke--5 {
-  animation-name: login-stroke-5;
-}
-
-.login-logo--static .login-logo__emblem-glow,
-.login-logo--static .login-logo__stroke,
-.login-logo--static .login-logo__snowflake {
-  animation: none !important;
-}
-
-.login-logo--static .login-logo__snowflake {
-  opacity: 0;
-}
-
-@keyframes login-logo-emblem {
-  0%,
-  10% {
-    background: transparent;
-    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0);
-    filter: drop-shadow(0 2px 3px rgba(0, 64, 92, 0));
-  }
-  45%,
-  58% {
-    background: rgba(11, 148, 178, 0.34);
-    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.25);
-    filter: drop-shadow(0 2px 3px rgba(0, 64, 92, 0.12));
-  }
-  93%,
-  100% {
-    background: transparent;
-    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0);
-    filter: drop-shadow(0 2px 3px rgba(0, 64, 92, 0));
-  }
-}
-
-@keyframes login-logo-snow {
-  0%,
-  13% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  25% {
-    opacity: 0.6;
-    transform: translate(
-      calc(var(--snow-mid-x, 0px) * 0.35),
-      calc(var(--snow-mid-y, 0px) * 0.35)
-    );
-  }
-  50% {
-    opacity: 0.6;
-    transform: translate(var(--snow-mid-x, 0px), var(--snow-mid-y, 0px));
-  }
-  61% {
-    opacity: 0.6;
-  }
-  88% {
-    opacity: 0;
-    transform: translate(var(--snow-end-x, 0px), var(--snow-end-y, 0px));
-  }
-  100% {
-    opacity: 0;
-    transform: translate(var(--snow-end-x, 0px), var(--snow-end-y, 0px));
-  }
-}
-
-@keyframes login-stroke-1 {
-  0%,
-  10% {
-    width: 16.604px;
-    transform: translateX(0);
-    background: #fff;
-  }
-  45%,
-  58% {
-    width: 4.8px;
-    transform: translateX(5.902px);
-    background: rgba(214, 245, 255, 0.87);
-  }
-  93%,
-  100% {
-    width: 16.604px;
-    transform: translateX(0);
-    background: #fff;
-  }
-}
-
-@keyframes login-stroke-2 {
-  0%,
-  10% {
-    width: 10.688px;
-    transform: translateX(0);
-    background: #fff;
-  }
-  45%,
-  58% {
-    width: 9px;
-    transform: translateX(0.844px);
-    background: rgba(214, 245, 255, 0.87);
-  }
-  93%,
-  100% {
-    width: 10.688px;
-    transform: translateX(0);
-    background: #fff;
-  }
-}
-
-@keyframes login-stroke-3 {
-  0%,
-  10% {
-    width: 11.562px;
-    transform: translateX(0);
-    background: #fff;
-  }
-  45%,
-  58% {
-    width: 13.5px;
-    transform: translateX(-0.969px);
-    background: rgba(214, 245, 255, 0.87);
-  }
-  93%,
-  100% {
-    width: 11.562px;
-    transform: translateX(0);
-    background: #fff;
-  }
-}
-
-@keyframes login-stroke-4 {
-  0%,
-  10% {
-    width: 12.866px;
-    transform: translateX(0);
-    background: #fff;
-  }
-  45%,
-  58% {
-    width: 18px;
-    transform: translateX(-2.567px);
-    background: rgba(214, 245, 255, 0.87);
-  }
-  93%,
-  100% {
-    width: 12.866px;
-    transform: translateX(0);
-    background: #fff;
-  }
-}
-
-@keyframes login-stroke-5 {
-  0%,
-  10% {
-    width: 14.964px;
-    transform: translateX(0);
-    background: #fff;
-  }
-  45%,
-  58% {
-    width: 3.4px;
-    transform: translateX(5.782px);
-    background: rgba(214, 245, 255, 0.87);
-  }
-  93%,
-  100% {
-    width: 14.964px;
-    transform: translateX(0);
-    background: #fff;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .login-logo__emblem-glow,
-  .login-logo__stroke,
-  .login-logo__snowflake {
-    animation: none !important;
-  }
-
-  .login-logo__snowflake {
-    opacity: 0 !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,30 @@
+.santa-sleigh {
+  --sleigh-w: 244px;
+  --sleigh-p: 0;
+
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.santa-sleigh__art {
+  position: absolute;
+  left: calc(var(--sleigh-p) * (100% + var(--sleigh-w)) - var(--sleigh-w));
+  /* Stays below the centred logo + loading bar (~92px tall) */
+  top: calc(50% + 96px + (1 - var(--sleigh-p)) * 64px);
+  display: block;
+  overflow: visible;
+}
+
+@media (max-width: 640px) {
+  .santa-sleigh {
+    --sleigh-w: 171px;
+  }
+
+  .santa-sleigh__art {
+    width: 171px;
+    height: auto;
+  }
+}

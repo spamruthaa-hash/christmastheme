@@ -1,0 +1,154 @@
+.login-logo {
+  --logo-scale: 1;
+
+  position: relative;
+  width: calc(170px * var(--logo-scale));
+  height: calc(49px * var(--logo-scale));
+  flex-shrink: 0;
+  outline: none;
+  cursor: default;
+}
+
+.login-logo__box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 170px;
+  height: 49px;
+  /* zoom (not transform) so the image's multiply blend still reaches the page */
+  zoom: var(--logo-scale);
+}
+
+.login-logo__image {
+  display: block;
+  width: 170px;
+  height: 49px;
+  pointer-events: none;
+  user-select: none;
+  mix-blend-mode: multiply;
+}
+
+.login-logo__fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 51px;
+  height: 49px;
+  border-radius: 9px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-logo__shimmer {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(230, 248, 255, 0.18) 30%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(230, 248, 255, 0.18) 70%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translateX(-130%) skewX(-18deg);
+  will-change: transform, opacity;
+}
+
+.login-logo__fx--play .login-logo__shimmer {
+  animation: login-logo-shimmer 1.8s cubic-bezier(0.45, 0, 0.25, 1) 0.25s forwards;
+}
+
+@keyframes login-logo-shimmer {
+  0% {
+    opacity: 0;
+    transform: translateX(-130%) skewX(-18deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.login-logo__snow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 51px;
+  height: 49px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.login-logo__snowflake {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.login-logo__fx--play .login-logo__snowflake {
+  animation: login-logo-snow 5s linear forwards;
+  animation-delay: calc((var(--snow-delay, 0.13) - 0.13) * 5s);
+}
+
+.login-logo--static .login-logo__shimmer,
+.login-logo--static .login-logo__snowflake {
+  animation: none !important;
+}
+
+.login-logo--static .login-logo__snowflake {
+  opacity: 0;
+}
+
+@keyframes login-logo-snow {
+  0%,
+  13% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  25% {
+    opacity: 0.6;
+    transform: translate(
+      calc(var(--snow-mid-x, 0px) * 0.35),
+      calc(var(--snow-mid-y, 0px) * 0.35)
+    );
+  }
+  50% {
+    opacity: 0.6;
+    transform: translate(var(--snow-mid-x, 0px), var(--snow-mid-y, 0px));
+  }
+  61% {
+    opacity: 0.6;
+  }
+  88% {
+    opacity: 0;
+    transform: translate(var(--snow-end-x, 0px), var(--snow-end-y, 0px));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--snow-end-x, 0px), var(--snow-end-y, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-logo__shimmer,
+  .login-logo__snowflake {
+    animation: none !important;
+  }
+
+  .login-logo__snowflake {
+    opacity: 0 !important;
+  }
+}

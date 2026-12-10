@@ -1,7 +1,59 @@
 .dm-note__tree {
   display: block;
-  width: 225px;
-  height: 249px;
+  width: 220px;
+  height: 241.6px;
+  flex-shrink: 0;
+  cursor: default;
+  touch-action: none;
+}
+
+.dot-art {
+  position: relative;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.dot-art__falling {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.dot-art__falling-dot {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation-name: dot-art-shake-off;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.85, 0.6);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+@keyframes dot-art-shake-off {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  12% {
+    transform: translate(calc(-50% + var(--fall-drift) * 0.2), calc(-50% + 2px));
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+      calc(-50% + var(--fall-drift)),
+      calc(-50% + var(--fall-distance))
+    );
+  }
+}
+
+.dm-note__sparkler {
+  display: block;
+  width: 222px;
+  height: 203.7px;
   flex-shrink: 0;
   cursor: default;
   touch-action: none;
@@ -11,6 +63,12 @@
   .dm-note__tree {
     width: 160px;
     height: auto;
-    aspect-ratio: 225 / 249;
+    aspect-ratio: 220 / 241.6;
+  }
+
+  .dm-note__sparkler {
+    width: 160px;
+    height: auto;
+    aspect-ratio: 222 / 203.7;
   }
 }

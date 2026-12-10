@@ -3,7 +3,10 @@ import {
   useState,
   type CSSProperties,
 } from 'react'
-import productLogo from '../../../assets/dot-matrix/login/product-logo.svg'
+import productLogo from '../../../assets/dot-matrix/login/product-logo-frost.png'
+import './PublisherLogo.css'
+
+const NATIVE_WIDTH = 170
 
 const SNOWFLAKES = [
   { id: 1, left: 4, top: 3, size: 0.45, delay: 0.13, midX: -0.585, midY: 4.05, endX: -1.3, endY: 9 },
@@ -18,7 +21,15 @@ const SNOWFLAKES = [
   { id: 10, left: 19.3, top: 25.7, size: 0.58, delay: 0.194, midX: 0.81, midY: 4.05, endX: 1.8, endY: 9 },
 ] as const
 
-export default function PublisherLogo() {
+type PublisherLogoProps = {
+  width?: number
+  className?: string
+}
+
+export default function PublisherLogo({
+  width = NATIVE_WIDTH,
+  className,
+}: PublisherLogoProps) {
   // Start at 1 so the animation plays as soon as this page mounts.
   const [playKey, setPlayKey] = useState(1)
   const [reducedMotion, setReducedMotion] = useState(false)
@@ -38,55 +49,53 @@ export default function PublisherLogo() {
 
   return (
     <div
-      className={`login-logo${reducedMotion ? ' login-logo--static' : ''}`}
+      className={`login-logo${reducedMotion ? ' login-logo--static' : ''}${className ? ` ${className}` : ''}`}
+      style={{ '--logo-scale': String(width / NATIVE_WIDTH) } as CSSProperties}
+      role="img"
       aria-label="Publisher Central"
       onMouseEnter={replay}
       onFocus={replay}
       tabIndex={0}
     >
-      <img
-        className="login-logo__image"
-        src={productLogo}
-        alt=""
-        width={170}
-        height={49}
-        draggable={false}
-      />
+      <div className="login-logo__box">
+        <img
+          className="login-logo__image"
+          src={productLogo}
+          alt=""
+          width={170}
+          height={49}
+          draggable={false}
+        />
 
-      <div
-        key={playKey}
-        className={`login-logo__fx${reducedMotion ? '' : ' login-logo__fx--play'}`}
-        aria-hidden="true"
-      >
-        <div className="login-logo__emblem-glow" />
+        <div
+          key={playKey}
+          className={`login-logo__fx${reducedMotion ? '' : ' login-logo__fx--play'}`}
+          aria-hidden="true"
+        >
+          <span className="login-logo__shimmer" />
 
-        <div className="login-logo__snow">
-          {SNOWFLAKES.map((flake) => (
-            <span
-              key={flake.id}
-              className="login-logo__snowflake"
-              style={
-                {
-                  left: `${flake.left}px`,
-                  top: `${flake.top}px`,
-                  width: `${flake.size}px`,
-                  height: `${flake.size}px`,
-                  '--snow-delay': String(flake.delay),
-                  '--snow-mid-x': `${flake.midX}px`,
-                  '--snow-mid-y': `${flake.midY}px`,
-                  '--snow-end-x': `${flake.endX}px`,
-                  '--snow-end-y': `${flake.endY}px`,
-                } as CSSProperties
-              }
-            />
-          ))}
+          <div className="login-logo__snow">
+            {SNOWFLAKES.map((flake) => (
+              <span
+                key={flake.id}
+                className="login-logo__snowflake"
+                style={
+                  {
+                    left: `${flake.left}px`,
+                    top: `${flake.top}px`,
+                    width: `${flake.size * 2}px`,
+                    height: `${flake.size * 2}px`,
+                    '--snow-delay': String(flake.delay),
+                    '--snow-mid-x': `${flake.midX}px`,
+                    '--snow-mid-y': `${flake.midY}px`,
+                    '--snow-end-x': `${flake.endX}px`,
+                    '--snow-end-y': `${flake.endY}px`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
         </div>
-
-        <span className="login-logo__stroke login-logo__stroke--1" />
-        <span className="login-logo__stroke login-logo__stroke--2" />
-        <span className="login-logo__stroke login-logo__stroke--3" />
-        <span className="login-logo__stroke login-logo__stroke--4" />
-        <span className="login-logo__stroke login-logo__stroke--5" />
       </div>
     </div>
   )

@@ -9,6 +9,8 @@ import {
   getDefaultVariationId,
   getVariationById,
 } from './prototype/navConfig'
+import { DotPaletteContext, type DotPalette } from './prototype/palette'
+import { LoaderVersionContext, type LoaderVersion } from './prototype/loaderVersion'
 import './styles/global.css'
 import './styles/prototype-nav.css'
 
@@ -16,6 +18,8 @@ export default function App() {
   const [activeFlowId, setActiveFlowId] = useState(defaultFlowId)
   const [activeVariationId, setActiveVariationId] = useState(defaultVariationId)
   const [activePageId, setActivePageId] = useState(defaultPageId)
+  const [dotPalette, setDotPalette] = useState<DotPalette>('blue')
+  const [loaderVersion, setLoaderVersion] = useState<LoaderVersion>('v1')
 
   const handleFlowChange = (flowId: string) => {
     setActiveFlowId(flowId)
@@ -67,13 +71,21 @@ export default function App() {
         onFlowChange={handleFlowChange}
         onVariationChange={handleVariationChange}
         onPageChange={setActivePageId}
+        dotPalette={dotPalette}
+        onDotPaletteChange={setDotPalette}
+        loaderVersion={loaderVersion}
+        onLoaderVersionChange={setLoaderVersion}
       />
-      <FlowStage
-        flowId={activeFlowId}
-        variationId={activeVariationId}
-        pageId={activePageId}
-        onNavigate={handleNavigate}
-      />
+      <DotPaletteContext.Provider value={dotPalette}>
+        <LoaderVersionContext.Provider value={loaderVersion}>
+          <FlowStage
+            flowId={activeFlowId}
+            variationId={activeVariationId}
+            pageId={activePageId}
+            onNavigate={handleNavigate}
+          />
+        </LoaderVersionContext.Provider>
+      </DotPaletteContext.Provider>
     </div>
   )
 }

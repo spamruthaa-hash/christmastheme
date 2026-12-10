@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { PageProps } from '../../../prototype/registry'
-import productLogo from '../../../assets/dot-matrix/login/product-logo-loader.svg'
+import { useLoaderVersion } from '../../../prototype/loaderVersion'
+import ForestBackdrop from './ForestBackdrop'
 import LoginAmbiance from './LoginAmbiance'
+import PublisherLogo from './PublisherLogo'
+import SantaSleigh from './SantaSleigh'
 import './LoaderPage.css'
 
-const LOADER_DURATION_MS = 2500
+const LOADER_DURATION_MS = 5000
+const SLEIGH_MIN_MS = 5000
 const EXIT_MS = 560
 const TRACK_WIDTH = 224
 const FLAKE_STEP_PX = 7
@@ -22,7 +26,9 @@ type ProgressFlake = {
 }
 
 export default function LoaderPage({ onNavigate }: PageProps) {
+  const version = useLoaderVersion()
   const [progress, setProgress] = useState(0)
+  const [sleighProgress, setSleighProgress] = useState(0)
   const [exiting, setExiting] = useState(false)
   const [flakes, setFlakes] = useState<ProgressFlake[]>([])
   const flakeIdRef = useRef(0)
@@ -62,7 +68,9 @@ export default function LoaderPage({ onNavigate }: PageProps) {
 
       const elapsed = now - startedAt
       const next = Math.min(1, elapsed / LOADER_DURATION_MS)
+      const sleigh = Math.min(next, elapsed / SLEIGH_MIN_MS)
       setProgress(next)
+      setSleighProgress(sleigh)
 
       if (!reducedMotionRef.current) {
         const fillPx = next * TRACK_WIDTH
@@ -87,7 +95,7 @@ export default function LoaderPage({ onNavigate }: PageProps) {
         }
       }
 
-      if (next < 1) {
+      if (sleigh < 1) {
         frame = window.requestAnimationFrame(tick)
       } else {
         beginExit()
@@ -121,18 +129,12 @@ export default function LoaderPage({ onNavigate }: PageProps) {
       aria-live="polite"
       aria-busy={progress < 1 || exiting}
     >
-      <LoginAmbiance />
+      {version === 'v2' ? <ForestBackdrop /> : <LoginAmbiance />}
+      <SantaSleigh progress={sleighProgress} />
 
       <div className="loader-screen__content">
         <div className="loader-screen__stack">
-          <img
-            className="loader-screen__logo"
-            src={productLogo}
-            alt="Publisher Central"
-            width={168}
-            height={40}
-            draggable={false}
-          />
+          <PublisherLogo width={168} className="loader-screen__logo" />
 
           <div className="loader-screen__track" aria-hidden="true">
             <div

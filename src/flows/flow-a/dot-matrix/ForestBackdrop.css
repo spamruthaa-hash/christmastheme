@@ -1,0 +1,23 @@
+.forest-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #fff;
+}
+
+.forest-backdrop__frame {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(100%, 1100px);
+  aspect-ratio: 1280 / 795;
+  transform: translateX(-50%);
+}
+
+.forest-backdrop .dot-art,
+.forest-backdrop__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}

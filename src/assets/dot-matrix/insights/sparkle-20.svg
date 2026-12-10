@@ -1,0 +1,25 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="temp_preferences_custom">
+<mask id="mask0_0_111" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+<rect id="Bounding box" width="20" height="20" fill="#D9D9D9"/>
+</mask>
+<g mask="url(#mask0_0_111)">
+<g id="temp_preferences_custom_2">
+<path d="M15.8333 7.49964L14.7916 5.20798L12.4999 4.16631L14.7916 3.12464L15.8333 0.832977L16.8749 3.12464L19.1666 4.16631L16.8749 5.20798L15.8333 7.49964ZM15.8333 19.1663L14.7916 16.8746L12.4999 15.833L14.7916 14.7913L15.8333 12.4996L16.8749 14.7913L19.1666 15.833L16.8749 16.8746L15.8333 19.1663ZM7.49995 16.6663L5.41662 12.083L0.833282 9.99964L5.41662 7.91631L7.49995 3.33298L9.58328 7.91631L14.1666 9.99964L9.58328 12.083L7.49995 16.6663ZM7.49995 12.6246L8.33328 10.833L10.1249 9.99964L8.33328 9.16631L7.49995 7.37464L6.66662 9.16631L4.87495 9.99964L6.66662 10.833L7.49995 12.6246Z" fill="url(#paint0_linear_0_111)"/>
+<path d="M7.49995 12.6246L8.33328 10.833L10.1249 9.99964L8.33328 9.16631L7.49995 7.37464L6.66662 9.16631L4.87495 9.99964L6.66662 10.833L7.49995 12.6246Z" fill="url(#paint1_linear_0_111)"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_111" x1="0.833282" y1="0.832977" x2="22.8018" y2="12.0414" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5D7DF6"/>
+<stop offset="0.5001" stop-color="#1C40CA"/>
+<stop offset="1" stop-color="#2C52DE"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_111" x1="0.833282" y1="0.832977" x2="22.8018" y2="12.0414" gradientUnits="userSpaceOnUse">
+<stop stop-color="#5D7DF6"/>
+<stop offset="0.5001" stop-color="#1C40CA"/>
+<stop offset="1" stop-color="#2C52DE"/>
+</linearGradient>
+</defs>
+</svg>

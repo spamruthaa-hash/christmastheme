@@ -1,14 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PageProps } from '../../../prototype/registry'
 import closeIcon from '../../../assets/dot-matrix/note/close.svg'
+import sparklerDots from '../../../assets/dot-matrix/note/sparkler-dots.json'
+import ContinuousTree from './ContinuousTree'
 import DashboardShell from './DashboardShell'
 import './NotePage.css'
 
 const DISMISS_MS = 480
-const FEEDBACK_URL = 'https://www.tnqtech.com/contact'
-const SIGNOFF_TEXT = 'The Publisher Central Team'
-const TYPE_START_DELAY_MS = 980
+const SIGNOFF_TEXT = '- The Publisher Central Team'
+const TYPE_START_DELAY_MS = 1100
 const TYPE_CHAR_MS = 68
+
+const SPARK_CENTERS = [
+  { x: 62, y: 92 },
+  { x: 156, y: 50 },
+  { x: 185, y: 135 },
+]
 
 export default function NewYearNotePage({ onNavigate }: PageProps) {
   const [ready, setReady] = useState(false)
@@ -96,15 +103,10 @@ export default function NewYearNotePage({ onNavigate }: PageProps) {
     }, DISMISS_MS)
   }, [leaving, onNavigate])
 
-  const openFeedback = useCallback(() => {
-    window.open(FEEDBACK_URL, '_blank', 'noopener,noreferrer')
-    dismiss()
-  }, [dismiss])
-
   const stateClass = leaving ? ' is-leaving' : ready ? ' is-ready' : ' is-entering'
 
   return (
-    <div className={`dm-note dm-note--new-year${stateClass}`}>
+    <div className={`dm-note${stateClass}`}>
       <div className="dm-note__underlay" aria-hidden={true}>
         <DashboardShell />
       </div>
@@ -123,7 +125,7 @@ export default function NewYearNotePage({ onNavigate }: PageProps) {
       >
         <header className="dm-note__header">
           <h1 id="dm-ny-note-title" className="dm-note__title">
-            A little note of thanks
+            Happy New Year
           </h1>
           <button
             type="button"
@@ -135,47 +137,32 @@ export default function NewYearNotePage({ onNavigate }: PageProps) {
           </button>
         </header>
 
-        <div className="dm-note__body dm-note__body--new-year">
+        <div className="dm-note__body">
+          <ContinuousTree
+            artwork={sparklerDots}
+            className="dm-note__sparkler"
+            sparkCenters={SPARK_CENTERS}
+          />
+
           <div className="dm-note__copy">
-            <p className="dm-note__greeting">Dear Jane Doe,</p>
+            <p className="dm-note__greeting">Here&apos;s to new beginnings!</p>
             <div className="dm-note__message">
+              <p>Thank you for being a part of our journey.</p>
               <p>
-                As the year comes to a close, we wanted to take a moment to say
-                thank you!
-              </p>
-              <p>
-                We know that behind every article are countless decisions,
-                deadlines and people working together to make things happen.
-                We&apos;re grateful that you&apos;ve made Publisher Central part
-                of your everyday work.
-              </p>
-              <p>
-                We&apos;re always looking for ways to make your experience
-                better, and who better to guide us than you?
-              </p>
-              <button
-                type="button"
-                className="dm-note__feedback"
-                onClick={openFeedback}
-              >
-                Share your Feedback
-              </button>
-              <p>
-                Here&apos;s to a new year of making publishing a little easier,
-                together.
-              </p>
-              <p className="dm-note__closing">
-                With gratitude,
-                <br />
-                <span
-                  className={`dm-note__signoff dm-note__signoff--team${typingDone ? ' is-typed' : ''}`}
-                  aria-label={SIGNOFF_TEXT}
-                >
-                  <strong aria-hidden="true">{typedSignoff}</strong>
-                  <span className="dm-note__cursor" aria-hidden="true" />
-                </span>
+                Wishing you a wonderful 2027 filled with new possibilities and
+                shared success.
               </p>
             </div>
+            <p
+              className={`dm-note__signoff${typingDone ? ' is-typed' : ''}`}
+              aria-label={SIGNOFF_TEXT}
+            >
+              <span aria-hidden="true">{typedSignoff}</span>
+              <span
+                className="dm-note__cursor"
+                aria-hidden="true"
+              />
+            </p>
           </div>
         </div>
 

@@ -6,6 +6,9 @@ import {
   navConfig,
 } from './navConfig'
 import PageSidePanel from './PageSidePanel'
+import PaletteMenu from './PaletteMenu'
+import type { DotPalette } from './palette'
+import { loaderVersionOptions, type LoaderVersion } from './loaderVersion'
 
 type PrototypeNavProps = {
   activeFlowId: string
@@ -14,7 +17,14 @@ type PrototypeNavProps = {
   onFlowChange: (flowId: string) => void
   onVariationChange: (variationId: string) => void
   onPageChange: (pageId: string) => void
+  dotPalette: DotPalette
+  onDotPaletteChange: (palette: DotPalette) => void
+  loaderVersion: LoaderVersion
+  onLoaderVersionChange: (version: LoaderVersion) => void
 }
+
+// Pages with Dot Matrix artwork that follows the chosen colour
+const PALETTE_PAGES = new Set(['signup', 'loader', 'note', 'dashboard'])
 
 function readBrowserZoom() {
   if (window.outerWidth <= 0 || window.innerWidth <= 0) return 1
@@ -30,6 +40,10 @@ export default function PrototypeNav({
   onFlowChange,
   onVariationChange,
   onPageChange,
+  dotPalette,
+  onDotPaletteChange,
+  loaderVersion,
+  onLoaderVersionChange,
 }: PrototypeNavProps) {
   const [panelOpen, setPanelOpen] = useState(false)
   const [spacerHeight, setSpacerHeight] = useState(56)
@@ -41,6 +55,9 @@ export default function PrototypeNav({
   // Theme versions only apply on the Note page
   const showVariations =
     activePageId === 'note' && (activeFlow?.variations.length ?? 0) > 1
+  const showPalette =
+    activeFlowId === 'flow-a' && PALETTE_PAGES.has(activePageId)
+  const showLoaderVersion = activeFlowId === 'flow-a' && activePageId === 'loader'
 
   useEffect(() => {
     if (!panelOpen) return
@@ -166,26 +183,49 @@ export default function PrototypeNav({
           </div>
         </nav>
 
-        {showVariations && activeFlow ? (
-          <div className="prototype-nav__variations">
-            <label className="prototype-nav__sr-only" htmlFor="variation-select">
-              Variation
-            </label>
+        <div className="prototype-nav__end">
+          {showVariations && activeFlow ? (
+            <div className="prototype-nav__variations">
+              <label className="prototype-nav__sr-only" htmlFor="variation-select">
+                Variation
+              </label>
+              <select
+                id="variation-select"
+                className="prototype-nav__select"
+                value={activeVariationId}
+                aria-label="Select variation"
+                onChange={(event) => onVariationChange(event.target.value)}
+              >
+                {activeFlow.variations.map((variation) => (
+                  <option key={variation.id} value={variation.id}>
+                    {variation.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+
+          {showPalette ? (
+            <PaletteMenu value={dotPalette} onChange={onDotPaletteChange} />
+          ) : null}
+
+          {showLoaderVersion ? (
             <select
-              id="variation-select"
               className="prototype-nav__select"
-              value={activeVariationId}
-              aria-label="Select variation"
-              onChange={(event) => onVariationChange(event.target.value)}
+              value={loaderVersion}
+              aria-label="Loader version"
+              onChange={(event) =>
+                onLoaderVersionChange(event.target.value as LoaderVersion)
+              }
             >
-              {activeFlow.variations.map((variation) => (
-                <option key={variation.id} value={variation.id}>
-                  {variation.label}
+              {loaderVersionOptions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
                 </option>
               ))}
             </select>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </header>
 
       <PageSidePanel
