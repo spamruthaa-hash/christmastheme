@@ -9,7 +9,11 @@ import {
   getDefaultVariationId,
   getVariationById,
 } from './prototype/navConfig'
-import { DotPaletteContext, type DotPalette } from './prototype/palette'
+import {
+  DotGradientContext,
+  DotPaletteContext,
+  type DotPalette,
+} from './prototype/palette'
 import { LoaderVersionContext, type LoaderVersion } from './prototype/loaderVersion'
 import './styles/global.css'
 import './styles/prototype-nav.css'
@@ -19,6 +23,7 @@ export default function App() {
   const [activeVariationId, setActiveVariationId] = useState(defaultVariationId)
   const [activePageId, setActivePageId] = useState(defaultPageId)
   const [dotPalette, setDotPalette] = useState<DotPalette>('blue')
+  const [dotGradient, setDotGradient] = useState(true)
   const [loaderVersion, setLoaderVersion] = useState<LoaderVersion>('v1')
 
   const handleFlowChange = (flowId: string) => {
@@ -73,18 +78,22 @@ export default function App() {
         onPageChange={setActivePageId}
         dotPalette={dotPalette}
         onDotPaletteChange={setDotPalette}
+        dotGradient={dotGradient}
+        onDotGradientChange={setDotGradient}
         loaderVersion={loaderVersion}
         onLoaderVersionChange={setLoaderVersion}
       />
       <DotPaletteContext.Provider value={dotPalette}>
-        <LoaderVersionContext.Provider value={loaderVersion}>
-          <FlowStage
-            flowId={activeFlowId}
-            variationId={activeVariationId}
-            pageId={activePageId}
-            onNavigate={handleNavigate}
-          />
-        </LoaderVersionContext.Provider>
+        <DotGradientContext.Provider value={dotGradient}>
+          <LoaderVersionContext.Provider value={loaderVersion}>
+            <FlowStage
+              flowId={activeFlowId}
+              variationId={activeVariationId}
+              pageId={activePageId}
+              onNavigate={handleNavigate}
+            />
+          </LoaderVersionContext.Provider>
+        </DotGradientContext.Provider>
       </DotPaletteContext.Provider>
     </div>
   )

@@ -6,7 +6,14 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import treeDots from '../../../assets/dot-matrix/note/tree-dots.json'
-import { paletteColor, useDotPalette, type DotPalette } from '../../../prototype/palette'
+import {
+  dotColor,
+  dotOpacity,
+  paletteColor,
+  useDotGradient,
+  useDotPalette,
+  type DotPalette,
+} from '../../../prototype/palette'
 import './ContinuousTree.css'
 
 /** Slow, soft continuous pulse — gentle breathe rather than a hard flash */
@@ -100,11 +107,14 @@ type FallingDot = {
   delay: number
 }
 
-function toPaletteRgb(rgb: Rgb, palette: DotPalette): Rgb {
-  const hex = `#${[rgb.r, rgb.g, rgb.b]
+function toHex(rgb: Rgb): string {
+  return `#${[rgb.r, rgb.g, rgb.b]
     .map((value) => Math.round(value).toString(16).padStart(2, '0'))
     .join('')}`
-  return hexToRgb(paletteColor(hex, palette))
+}
+
+function toPaletteRgb(rgb: Rgb, palette: DotPalette): Rgb {
+  return hexToRgb(paletteColor(toHex(rgb), palette))
 }
 
 function hexToRgb(hex: string): Rgb {
@@ -167,6 +177,7 @@ export default function ContinuousTree({
   const timersRef = useRef<number[]>([])
   const [fallingDots, setFallingDots] = useState<FallingDot[]>([])
   const palette = useDotPalette()
+  const gradient = useDotGradient()
   const spacing = artwork.radius * 2.7
 
   useEffect(
@@ -194,10 +205,10 @@ export default function ContinuousTree({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     dotsRef.current = dots.map((dot) => ({
-      ...toPaletteRgb(dot, palette),
+      ...hexToRgb(dotColor(toHex(dot), palette, gradient)),
       x: dot.x,
       y: dot.y,
-      alpha: dot.a,
+      alpha: dotOpacity(dot.a, gradient),
       phase: dot.phase,
       seed: (Math.sin(dot.x * 12.989 + dot.y * 78.233) + 1) / 2,
       brush: 0,
@@ -315,7 +326,7 @@ export default function ContinuousTree({
 
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [artwork, sparkCenters, palette, spacing, steady])
+  }, [artwork, sparkCenters, palette, gradient, spacing, steady])
 
   const later = (fn: () => void, ms: number) => {
     const timer = window.setTimeout(() => {

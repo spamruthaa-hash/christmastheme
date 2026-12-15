@@ -22,11 +22,13 @@ import iconArrowUp from '../../../assets/dot-matrix/dashboard/icon-arrow-up.svg'
 import publisherMark from '../../../assets/dot-matrix/dashboard/publisher-emblem.png'
 import snowflakeBg from '../../../assets/dot-matrix/dashboard/snowflake-bg.png'
 import snowGlow from '../../../assets/dot-matrix/dashboard/snow-glow.svg'
+import christmasHeaderSvg from '../../../assets/dot-matrix/dashboard/christmas-header.svg?raw'
+import InteractiveGarland from './InteractiveGarland'
+import { DashboardSnowfall } from './DashboardGarland'
 import iconInsights from '../../../assets/dot-matrix/insights/icon-insights.svg'
 import iconInsightsIdle from '../../../assets/dot-matrix/insights/icon-insights-idle.svg'
 import sparkle16 from '../../../assets/dot-matrix/insights/sparkle-16.svg'
 import betaBadge from '../../../assets/dot-matrix/insights/beta-badge.svg'
-import DashboardGarland from './DashboardGarland'
 import InsightsView from './InsightsView'
 import chartBarDec from '../../../assets/dot-matrix/dashboard/chart-bar-dec.svg'
 import chartBarJan from '../../../assets/dot-matrix/dashboard/chart-bar-jan.svg'
@@ -41,6 +43,19 @@ import legend7 from '../../../assets/dot-matrix/dashboard/legend-7.svg'
 import milestoneBars from '../../../assets/dot-matrix/dashboard/milestone-bars.svg'
 import milestoneGrid from '../../../assets/dot-matrix/dashboard/milestone-grid.svg'
 import './DashboardShell.css'
+
+const ChristmasHeaderArt = () => (
+  <>
+    <DashboardSnowfall />
+    <InteractiveGarland
+      svg={christmasHeaderSvg}
+      className="dm-dash__header-art"
+      artClassName="dm-dash__header-art-svg"
+      dotSpacing={4.8}
+      dotDiameter={1.76}
+    />
+  </>
+)
 
 const NAV_ITEMS: {
   id: string
@@ -279,7 +294,7 @@ export default function DashboardShell({
                   <img className="dm-dash__snow" src={snowflakeBg} alt="" />
                 </div>
               ) : (
-                <DashboardGarland />
+                <ChristmasHeaderArt />
               )}
               <InsightsView />
             </>
@@ -418,7 +433,9 @@ export default function DashboardShell({
             ) : null}
           </div>
 
-          {decoration === 'pixel-christmas' ? null : <DashboardGarland />}
+          {decoration === 'pixel-christmas' ? null : (
+            <ChristmasHeaderArt />
+          )}
 
           {decoration === 'pixel-christmas' ? (
             <img

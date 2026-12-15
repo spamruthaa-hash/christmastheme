@@ -1,6 +1,9 @@
 .santa-sleigh {
   --sleigh-w: 244px;
   --sleigh-p: 0;
+  /* Height on the flight path and current lean are set from SantaSleigh.tsx */
+  --sleigh-top: 64%;
+  --sleigh-tilt: 0deg;
 
   position: absolute;
   inset: 0;
@@ -12,10 +15,38 @@
 .santa-sleigh__art {
   position: absolute;
   left: calc(var(--sleigh-p) * (100% + var(--sleigh-w)) - var(--sleigh-w));
-  /* Stays below the centred logo + loading bar (~92px tall) */
-  top: calc(50% + 96px + (1 - var(--sleigh-p)) * 64px);
+  top: var(--sleigh-top);
   display: block;
   overflow: visible;
+  transform: translateY(-50%) rotate(var(--sleigh-tilt));
+  transform-origin: 50% 50%;
+}
+
+.santa-sleigh__fall {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation-name: santa-sleigh-shake-off;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.85, 0.6);
+  animation-fill-mode: both;
+  will-change: transform, opacity;
+}
+
+@keyframes santa-sleigh-shake-off {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  12% {
+    transform: translate(calc(-50% + var(--fall-drift) * 0.2), calc(-50% + 2px));
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--fall-drift)), calc(-50% + var(--fall-distance)));
+  }
 }
 
 @media (max-width: 640px) {

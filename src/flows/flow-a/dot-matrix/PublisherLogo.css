@@ -142,6 +142,21 @@
   }
 }
 
+/* Tree → tower intro (loader logo); shapes are driven from LogoTowerGlyph.tsx */
+.logo-tower {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.logo-tower__piece {
+  fill: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .login-logo__shimmer,
   .login-logo__snowflake {

@@ -1,35 +1,41 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import garlandSvg from '../../../assets/dot-matrix/dashboard/garland.svg?raw'
-import { mix, paletteColor, useDotPalette } from '../../../prototype/palette'
+import {
+  dotColor,
+  dotOpacity,
+  mix,
+  paletteColor,
+  useDotGradient,
+  useDotPalette,
+} from '../../../prototype/palette'
 
-// Same feel as the login trees (LoginAmbiance), scaled to the garland's 6.3-unit dot grid
+// Same feel as the login trees (LoginAmbiance); distances scale with the artwork's dot grid
 const HEX_FILL = /^#[0-9a-f]{6}$/i
 const DEEP_FILL = '#132A8F'
-const DOT_SPACING = 6.3
-const DOT_DIAMETER = 2.31
 
-const BRUSH_CUTOFF = DOT_SPACING * 4
-const BRUSH_CUTOFF_SQ = BRUSH_CUTOFF * BRUSH_CUTOFF
 const BRUSH_IN_MS = 160
 const BRUSH_OUT_MS = 700
 const BRUSH_STAGGER_MS = 30
 
-const CLICK_HIT_SQ = (DOT_SPACING * 1.6) ** 2
-const PULSE_RADIUS = DOT_SPACING * 2.6
-const PULSE_BAND = DOT_SPACING * 1.1
 const PULSE_MS = 640
 const PULSE_STRENGTH = 0.6
 const CENTER_MS = 900
 const CENTER_STRENGTH = 0.9
 
-const SHAKE_RADIUS_SQ = (DOT_SPACING * 1.9) ** 2
 const SHAKE_MAX_DOTS = 7
 const SHAKE_HIDE_MS = 2600
 const SHAKE_LIFETIME_MS = 2000
 const REAPPEAR_MS = 1600
 const REAPPEAR_STAGGER_MS = 500
 
-const DRAG_HIT_SPACING_SQ = (DOT_SPACING * 2) ** 2
+type InteractiveGarlandProps = {
+  svg?: string
+  className?: string
+  artClassName?: string
+  /** Distance between neighbouring dots, in the SVG's own units */
+  dotSpacing?: number
+  dotDiameter?: number
+}
 
 type Dot = {
   el: SVGPathElement
@@ -89,8 +95,24 @@ function brushTransition(durationMs: number, delayMs: number): string {
   return `fill ${durationMs}ms ease ${delayMs}ms, opacity ${durationMs}ms ease ${delayMs}ms`
 }
 
-export default function InteractiveGarland() {
+export default function InteractiveGarland({
+  svg: artSvg = garlandSvg,
+  className = 'dm-dash__garland',
+  artClassName = 'dm-dash__garland-art',
+  dotSpacing = 6.3,
+  dotDiameter = 2.31,
+}: InteractiveGarlandProps = {}) {
+  const BRUSH_CUTOFF = dotSpacing * 4
+  const BRUSH_CUTOFF_SQ = BRUSH_CUTOFF * BRUSH_CUTOFF
+  const CLICK_HIT_SQ = (dotSpacing * 1.6) ** 2
+  const PULSE_RADIUS = dotSpacing * 2.6
+  const PULSE_BAND = dotSpacing * 1.1
+  const SHAKE_RADIUS_SQ = (dotSpacing * 1.9) ** 2
+  const DRAG_HIT_SPACING_SQ = (dotSpacing * 2) ** 2
+  const DOT_DIAMETER = dotDiameter
+
   const palette = useDotPalette()
+  const gradient = useDotGradient()
   const wrapRef = useRef<HTMLDivElement>(null)
   const dotsRef = useRef<Dot[]>([])
   const brushedRef = useRef<Set<Dot>>(new Set())
@@ -142,11 +164,12 @@ export default function InteractiveGarland() {
   useEffect(() => {
     deepFillRef.current = paletteColor(DEEP_FILL, palette)
     for (const dot of dotsRef.current) {
-      dot.baseFill = paletteColor(dot.origFill, palette)
+      dot.baseFill = dotColor(dot.origFill, palette, gradient)
+      dot.el.setAttribute('opacity', String(dotOpacity(dot.opacity, gradient)))
       dot.el.style.transition = fillTransition(400, 0)
       dot.el.style.fill = restingFill(dot)
     }
-  }, [palette])
+  }, [palette, gradient])
 
   useEffect(() => {
     const wrap = wrapRef.current
@@ -382,8 +405,8 @@ export default function InteractiveGarland() {
   }, [])
 
   return (
-    <div ref={wrapRef} className="dm-dash__garland">
-      <div className="dm-dash__garland-art" dangerouslySetInnerHTML={{ __html: garlandSvg }} />
+    <div ref={wrapRef} className={className} aria-hidden="true">
+      <div className={artClassName} dangerouslySetInnerHTML={{ __html: artSvg }} />
       {fallingDots.length > 0 ? (
         <div className="dm-dash__garland-falling">
           {fallingDots.map((dot) => (

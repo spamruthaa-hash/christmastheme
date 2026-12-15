@@ -252,7 +252,7 @@
   top: -30px;
   left: 0;
   width: 100%;
-  height: 322px;
+  height: max(322px, calc(50% + 30px));
   pointer-events: none;
   z-index: 0;
   overflow: visible;
@@ -263,7 +263,7 @@
   top: 27px;
   left: 0;
   width: 100%;
-  height: 292px;
+  height: calc(100% - 27px);
   display: block;
   object-fit: fill;
   z-index: 0;
@@ -315,6 +315,24 @@
 }
 
 /* Figma 1183:18586: 95px band of falling dot snow with the garland pinned top-right */
+/* Rendered 1:1 with Figma (1280×100) so each dot stays 1.76×1.65px; the dots sit on the right */
+.dm-dash__header-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 1280px;
+  height: 100px;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  line-height: 0;
+}
+
+.dm-dash__header-art-svg svg {
+  display: block;
+}
+
 .dm-dash__garland-band {
   position: absolute;
   top: 1px;

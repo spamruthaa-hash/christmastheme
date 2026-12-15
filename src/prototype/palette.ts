@@ -23,7 +23,10 @@ export const dotPaletteOptions = [
   },
 ] as const satisfies readonly PaletteOption[]
 
-export type DotPalette = (typeof dotPaletteOptions)[number]['id']
+export type PresetPalette = (typeof dotPaletteOptions)[number]['id']
+
+/** A preset id, or any `#rrggbb` colour picked from the colour wheel. */
+export type DotPalette = PresetPalette | `#${string}`
 
 export const DotPaletteContext = createContext<DotPalette>('blue')
 
@@ -31,11 +34,48 @@ export function useDotPalette(): DotPalette {
   return useContext(DotPaletteContext)
 }
 
+/** false = "flat" style: every artwork dot is one solid colour at full opacity. */
+export const DotGradientContext = createContext(true)
+
+export function useDotGradient(): boolean {
+  return useContext(DotGradientContext)
+}
+
+/** Resting colour for an artwork dot, honouring the gradient on/off toggle. */
+export function dotColor(hex: string, palette: DotPalette, gradient: boolean): string {
+  return gradient ? paletteColor(hex, palette) : (getPaletteOption(palette).remap?.base ?? CORE_BLUE)
+}
+
+/** Resting opacity for an artwork dot, honouring the gradient on/off toggle. */
+export function dotOpacity(opacity: number, gradient: boolean): number {
+  return gradient ? opacity : 1
+}
+
+export function isCustomPalette(palette: DotPalette): palette is `#${string}` {
+  return palette.startsWith('#')
+}
+
 export function getPaletteOption(palette: DotPalette): PaletteOption {
+  if (isCustomPalette(palette)) {
+    return {
+      id: palette,
+      label: palette.toUpperCase(),
+      swatch: palette,
+      remap: { base: palette, deep: mix(palette, BLACK, 0.45) },
+    }
+  }
   return dotPaletteOptions.find((option) => option.id === palette) ?? dotPaletteOptions[0]
 }
 
+/** Swatch colour for any palette, used to seed the colour wheel. */
+export function paletteSwatch(palette: DotPalette): string {
+  return getPaletteOption(palette).swatch
+}
+
 const WHITE = '#FFFFFF'
+const CORE_BLUE = '#4061DD'
+const BLACK = '#000000'
+const REMAP_CACHE_LIMIT = 20000
 // Lightness of the artwork's core blue (#4061DD); it maps exactly onto the remap base
 const CORE_LIGHTNESS = 0.56
 
@@ -53,6 +93,7 @@ export function paletteColor(hex: string, palette: DotPalette): string {
     l >= CORE_LIGHTNESS
       ? mix(remap.base, WHITE, (l - CORE_LIGHTNESS) / (1 - CORE_LIGHTNESS))
       : mix(remap.base, remap.deep, ((CORE_LIGHTNESS - l) / CORE_LIGHTNESS) * 1.6)
+  if (remapCache.size > REMAP_CACHE_LIMIT) remapCache.clear()
   remapCache.set(key, mapped)
   return mapped
 }

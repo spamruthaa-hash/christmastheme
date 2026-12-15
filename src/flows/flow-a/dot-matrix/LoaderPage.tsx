@@ -9,7 +9,7 @@ import SantaSleigh from './SantaSleigh'
 import './LoaderPage.css'
 
 const LOADER_DURATION_MS = 5000
-const SLEIGH_MIN_MS = 5000
+const SLEIGH_MIN_MS = 8000
 const EXIT_MS = 560
 const TRACK_WIDTH = 224
 const FLAKE_STEP_PX = 7
@@ -134,7 +134,7 @@ export default function LoaderPage({ onNavigate }: PageProps) {
 
       <div className="loader-screen__content">
         <div className="loader-screen__stack">
-          <PublisherLogo width={168} className="loader-screen__logo" />
+          <PublisherLogo width={168} className="loader-screen__logo" treeIntro />
 
           <div className="loader-screen__track" aria-hidden="true">
             <div

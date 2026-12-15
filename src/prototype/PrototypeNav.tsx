@@ -19,6 +19,8 @@ type PrototypeNavProps = {
   onPageChange: (pageId: string) => void
   dotPalette: DotPalette
   onDotPaletteChange: (palette: DotPalette) => void
+  dotGradient: boolean
+  onDotGradientChange: (gradient: boolean) => void
   loaderVersion: LoaderVersion
   onLoaderVersionChange: (version: LoaderVersion) => void
 }
@@ -42,6 +44,8 @@ export default function PrototypeNav({
   onPageChange,
   dotPalette,
   onDotPaletteChange,
+  dotGradient,
+  onDotGradientChange,
   loaderVersion,
   onLoaderVersionChange,
 }: PrototypeNavProps) {
@@ -206,7 +210,21 @@ export default function PrototypeNav({
           ) : null}
 
           {showPalette ? (
-            <PaletteMenu value={dotPalette} onChange={onDotPaletteChange} />
+            <>
+              <PaletteMenu value={dotPalette} onChange={onDotPaletteChange} />
+              <button
+                type="button"
+                role="switch"
+                aria-checked={dotGradient}
+                className={`prototype-nav__switch${dotGradient ? ' is-on' : ''}`}
+                onClick={() => onDotGradientChange(!dotGradient)}
+              >
+                <span className="prototype-nav__switch-track" aria-hidden="true">
+                  <span className="prototype-nav__switch-thumb" />
+                </span>
+                <span>Gradient</span>
+              </button>
+            </>
           ) : null}
 
           {showLoaderVersion ? (

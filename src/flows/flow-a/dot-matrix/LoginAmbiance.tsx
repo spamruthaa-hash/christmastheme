@@ -8,7 +8,13 @@ import {
 } from 'react'
 import winterSvg from '../../../assets/dot-matrix/login/winter-vector.svg?raw'
 import starsSvg from '../../../assets/dot-matrix/login/stars.svg?raw'
-import { paletteColor, useDotPalette } from '../../../prototype/palette'
+import {
+  dotColor,
+  dotOpacity,
+  paletteColor,
+  useDotGradient,
+  useDotPalette,
+} from '../../../prototype/palette'
 
 const HEX_FILL = /^#[0-9a-f]{6}$/i
 const SNOW_DOT_FILL = '#B3C3FE'
@@ -50,6 +56,10 @@ const DRAG_HIT_SPACING_SQ = (DOT_SPACING * 2) ** 2
 const TRAIL_SPACING_PX = 7
 const TRAIL_LIFETIME_MS = 1400
 const TRAIL_MAX_POINTS = 80
+const SNOWFLAKE_COUNT = 150
+// Share of flakes drawn in the deeper blue so the snowfall reads clearly on the pale background
+const DEEP_FLAKE_SHARE = 0.4
+const DEEP_FLAKE_FILL = '#8DA2F5'
 
 type Snowflake = {
   id: number
@@ -60,6 +70,7 @@ type Snowflake = {
   drift: number
   endAt: number
   opacity: number
+  deep: boolean
 }
 
 type DotIndex = {
@@ -117,12 +128,13 @@ function createSnowflakes(count: number): Snowflake[] {
   return Array.from({ length: count }, (_, id) => ({
     id,
     left: Math.random() * 100,
-    size: 1.5 + Math.random() * 2.2,
-    duration: 10 + Math.random() * 10,
-    delay: Math.random() * -18,
-    drift: -18 + Math.random() * 36,
-    endAt: 30 + Math.random() * 10,
-    opacity: 0.28 + Math.random() * 0.35,
+    size: 2.2 + Math.random() * 3,
+    duration: 12 + Math.random() * 10,
+    delay: Math.random() * -22,
+    drift: -24 + Math.random() * 48,
+    endAt: 55 + Math.random() * 25,
+    opacity: 0.5 + Math.random() * 0.4,
+    deep: Math.random() < DEEP_FLAKE_SHARE,
   }))
 }
 
@@ -156,6 +168,7 @@ function fillTransition(durationMs: number, delayMs: number): string {
 
 export default function LoginAmbiance() {
   const palette = useDotPalette()
+  const gradient = useDotGradient()
   const layerRef = useRef<HTMLDivElement>(null)
   const winterRef = useRef<HTMLDivElement>(null)
   const starsRef = useRef<HTMLDivElement>(null)
@@ -184,7 +197,7 @@ export default function LoginAmbiance() {
     y: 0,
     dotSize: ILLUSTRATION_DOT_SIZE_SVG,
   })
-  const snowflakes = useMemo(() => createSnowflakes(20), [])
+  const snowflakes = useMemo(() => createSnowflakes(SNOWFLAKE_COUNT), [])
   const winterMarkup = useMemo(() => withPreserveAspectRatio(winterSvg), [])
   const starsMarkup = useMemo(() => withPreserveAspectRatio(starsSvg), [])
 
@@ -291,12 +304,13 @@ export default function LoginAmbiance() {
     }
   }, [winterMarkup])
 
-  // Recolour every artwork layer when the Blue / Brand palette changes
+  // Recolour every artwork layer when the palette or gradient style changes
   useEffect(() => {
     deepFillRef.current = paletteColor(DEEP_FILL, palette)
 
     for (const dot of dotsRef.current) {
-      dot.baseFill = paletteColor(dot.origFill, palette)
+      dot.baseFill = dotColor(dot.origFill, palette, gradient)
+      dot.el.setAttribute('opacity', String(dotOpacity(dot.opacity, gradient)))
       dot.el.style.transition = fillTransition(400, 0)
       dot.el.style.fill = restingFill(dot)
     }
@@ -305,9 +319,14 @@ export default function LoginAmbiance() {
       const orig = path.dataset.origFill ?? path.getAttribute('fill') ?? ''
       if (!HEX_FILL.test(orig)) return
       path.dataset.origFill = orig
-      path.setAttribute('fill', paletteColor(orig, palette))
+      path.dataset.origOpacity ??= path.getAttribute('opacity') ?? '1'
+      path.setAttribute('fill', dotColor(orig, palette, gradient))
+      path.setAttribute(
+        'opacity',
+        String(dotOpacity(Number(path.dataset.origOpacity), gradient)),
+      )
     })
-  }, [palette, winterMarkup, starsMarkup])
+  }, [palette, gradient, winterMarkup, starsMarkup])
 
   const getSvgPoint = (
     event: ReactPointerEvent<HTMLDivElement>,
@@ -624,7 +643,12 @@ export default function LoginAmbiance() {
     <div
       ref={layerRef}
       className={`login-ambiance${reducedMotion ? ' login-ambiance--static' : ''}`}
-      style={{ '--login-dot': paletteColor(SNOW_DOT_FILL, palette) } as CSSProperties}
+      style={
+        {
+          '--login-dot': paletteColor(SNOW_DOT_FILL, palette),
+          '--login-dot-deep': paletteColor(DEEP_FLAKE_FILL, palette),
+        } as CSSProperties
+      }
       aria-hidden="true"
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
@@ -649,7 +673,7 @@ export default function LoginAmbiance() {
           {snowflakes.map((flake) => (
             <span
               key={flake.id}
-              className="login-ambiance__flake"
+              className={`login-ambiance__flake${flake.deep ? ' login-ambiance__flake--deep' : ''}`}
               style={
                 {
                   left: `${flake.left}%`,

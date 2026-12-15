@@ -4,6 +4,8 @@ import {
   type CSSProperties,
 } from 'react'
 import productLogo from '../../../assets/dot-matrix/login/product-logo-frost.png'
+import productLogoBlank from '../../../assets/dot-matrix/login/product-logo-frost-blank.png'
+import LogoTowerGlyph from './LogoTowerGlyph'
 import './PublisherLogo.css'
 
 const NATIVE_WIDTH = 170
@@ -24,15 +26,20 @@ const SNOWFLAKES = [
 type PublisherLogoProps = {
   width?: number
   className?: string
+  /** Icon lines start as a Christmas tree and settle into the tower */
+  treeIntro?: boolean
 }
 
 export default function PublisherLogo({
   width = NATIVE_WIDTH,
   className,
+  treeIntro = false,
 }: PublisherLogoProps) {
   // Start at 1 so the animation plays as soon as this page mounts.
   const [playKey, setPlayKey] = useState(1)
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -60,12 +67,14 @@ export default function PublisherLogo({
       <div className="login-logo__box">
         <img
           className="login-logo__image"
-          src={productLogo}
+          src={treeIntro ? productLogoBlank : productLogo}
           alt=""
           width={170}
           height={49}
           draggable={false}
         />
+
+        {treeIntro ? <LogoTowerGlyph animate={!reducedMotion} /> : null}
 
         <div
           key={playKey}

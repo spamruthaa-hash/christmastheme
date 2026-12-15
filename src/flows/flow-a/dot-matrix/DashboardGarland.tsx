@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { paletteColor, useDotPalette } from '../../../prototype/palette'
+import { dotColor, useDotGradient, useDotPalette } from '../../../prototype/palette'
 import InteractiveGarland from './InteractiveGarland'
 
 const FLAKE_CORE = '#3E60E1'
@@ -7,8 +7,10 @@ const FLAKE_ARM = '#6985EA'
 const BAND_WIDTH = 1068
 const FALL_MS = 12000
 
+type Flake = { x: number; y: number; opacity: number; flake?: boolean }
+
 // Figma 1183:19083 snowfall, main-relative x / start y / opacity; 'flake' = 7-dot snowflake
-const FLAKES: { x: number; y: number; opacity: number; flake?: boolean }[] = [
+const FLAKES: Flake[] = [
   { x: 11, y: 63, opacity: 0.49, flake: true },
   { x: 78, y: 33, opacity: 0.33 },
   { x: 81, y: 84, opacity: 0.36 },
@@ -46,6 +48,25 @@ const FLAKES: { x: number; y: number; opacity: number; flake?: boolean }[] = [
   { x: 1031, y: 56, opacity: 0.43 },
 ]
 
+const EXTRA_FLAKES = 55
+
+// Fixed pseudo-random spread so the extra flakes land in the same places every visit
+const DENSE_FLAKES: Flake[] = [
+  ...FLAKES,
+  ...Array.from({ length: EXTRA_FLAKES }, (_, i): Flake => {
+    const rand = (n: number) => {
+      const v = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453
+      return v - Math.floor(v)
+    }
+    return {
+      x: Math.round(((i + rand(1)) / EXTRA_FLAKES) * BAND_WIDTH),
+      y: Math.round(rand(2) * 95),
+      opacity: Math.round((0.15 + rand(3) * 0.4) * 100) / 100,
+      flake: rand(4) < 0.3,
+    }
+  }),
+]
+
 // Seven-dot snowflake: centre plus six arms (Figma 1183:19085)
 const FLAKE_DOTS = [
   { x: 3.15, y: 6.32, core: true },
@@ -58,14 +79,32 @@ const FLAKE_DOTS = [
 ]
 
 export default function DashboardGarland() {
-  const palette = useDotPalette()
-  const core = paletteColor(FLAKE_CORE, palette)
-  const arm = paletteColor(FLAKE_ARM, palette)
-
   return (
     <div className="dm-dash__garland-band" aria-hidden="true">
+      <HeaderSnowfall />
+      <InteractiveGarland />
+    </div>
+  )
+}
+
+/** Light dot snowfall across the top band of the Dashboard / Insights pages */
+export function DashboardSnowfall() {
+  return (
+    <div className="dm-dash__garland-band" aria-hidden="true">
+      <HeaderSnowfall />
+    </div>
+  )
+}
+
+function HeaderSnowfall() {
+  const palette = useDotPalette()
+  const gradient = useDotGradient()
+  const core = dotColor(FLAKE_CORE, palette, gradient)
+  const arm = dotColor(FLAKE_ARM, palette, gradient)
+
+  return (
       <div className="dm-dash__snowfall">
-        {FLAKES.map((flake, index) => (
+        {DENSE_FLAKES.map((flake, index) => (
           <span
             key={index}
             className={`dm-dash__fall${flake.flake ? ' dm-dash__fall--flake' : ''}`}
@@ -96,8 +135,5 @@ export default function DashboardGarland() {
           </span>
         ))}
       </div>
-
-      <InteractiveGarland />
-    </div>
   )
 }
