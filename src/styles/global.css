@@ -33,6 +33,11 @@ button {
   overflow: hidden;
 }
 
+/* Clean share links: full-bleed experience, no prototype review header */
+.app-shell--share {
+  background: #fbfbfb;
+}
+
 .flow-stage {
   flex: 1;
   min-height: 0;

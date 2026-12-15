@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import FlowStage from './prototype/FlowStage'
 import PrototypeNav from './prototype/PrototypeNav'
 import {
@@ -15,18 +15,36 @@ import {
   type DotPalette,
 } from './prototype/palette'
 import { LoaderVersionContext, type LoaderVersion } from './prototype/loaderVersion'
+import {
+  getShareDefaults,
+  isShareModeActive,
+  syncSharePage,
+} from './prototype/shareMode'
 import './styles/global.css'
 import './styles/prototype-nav.css'
 
 export default function App() {
-  const [activeFlowId, setActiveFlowId] = useState(defaultFlowId)
-  const [activeVariationId, setActiveVariationId] = useState(defaultVariationId)
-  const [activePageId, setActivePageId] = useState(defaultPageId)
-  const [dotPalette, setDotPalette] = useState<DotPalette>('blue')
-  const [dotGradient, setDotGradient] = useState(true)
+  const shareDefaults = useMemo(() => getShareDefaults(), [])
+  const shareMode = Boolean(shareDefaults)
+
+  const [activeFlowId, setActiveFlowId] = useState(
+    shareDefaults?.flowId ?? defaultFlowId,
+  )
+  const [activeVariationId, setActiveVariationId] = useState(
+    shareDefaults?.variationId ?? defaultVariationId,
+  )
+  const [activePageId, setActivePageId] = useState(
+    shareDefaults?.pageId ?? defaultPageId,
+  )
+  const [dotPalette, setDotPalette] = useState<DotPalette>(
+    shareDefaults?.palette ?? 'blue',
+  )
+  const [dotGradient, setDotGradient] = useState(shareDefaults?.gradient ?? true)
   const [loaderVersion, setLoaderVersion] = useState<LoaderVersion>('v1')
 
   const handleFlowChange = (flowId: string) => {
+    if (shareMode || isShareModeActive()) return
+
     setActiveFlowId(flowId)
 
     // Keep the same theme + page when swapping Dot Matrix ↔ Pixel Art
@@ -50,6 +68,8 @@ export default function App() {
   }
 
   const handleVariationChange = (variationId: string) => {
+    if (shareMode || isShareModeActive()) return
+
     setActiveVariationId(variationId)
 
     // Keep the current page — only swap the theme for this screen
@@ -65,24 +85,27 @@ export default function App() {
 
   const handleNavigate = useCallback((pageId: string) => {
     setActivePageId(pageId)
+    syncSharePage(pageId)
   }, [])
 
   return (
-    <div className="app-shell">
-      <PrototypeNav
-        activeFlowId={activeFlowId}
-        activeVariationId={activeVariationId}
-        activePageId={activePageId}
-        onFlowChange={handleFlowChange}
-        onVariationChange={handleVariationChange}
-        onPageChange={setActivePageId}
-        dotPalette={dotPalette}
-        onDotPaletteChange={setDotPalette}
-        dotGradient={dotGradient}
-        onDotGradientChange={setDotGradient}
-        loaderVersion={loaderVersion}
-        onLoaderVersionChange={setLoaderVersion}
-      />
+    <div className={`app-shell${shareMode ? ' app-shell--share' : ''}`}>
+      {shareMode ? null : (
+        <PrototypeNav
+          activeFlowId={activeFlowId}
+          activeVariationId={activeVariationId}
+          activePageId={activePageId}
+          onFlowChange={handleFlowChange}
+          onVariationChange={handleVariationChange}
+          onPageChange={setActivePageId}
+          dotPalette={dotPalette}
+          onDotPaletteChange={setDotPalette}
+          dotGradient={dotGradient}
+          onDotGradientChange={setDotGradient}
+          loaderVersion={loaderVersion}
+          onLoaderVersionChange={setLoaderVersion}
+        />
+      )}
       <DotPaletteContext.Provider value={dotPalette}>
         <DotGradientContext.Provider value={dotGradient}>
           <LoaderVersionContext.Provider value={loaderVersion}>
