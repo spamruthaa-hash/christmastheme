@@ -47,7 +47,7 @@ export default function App() {
 
     setActiveFlowId(flowId)
 
-    // Keep the same theme + page when swapping Dot Matrix ↔ Pixel Art
+    // Keep the same theme + page when swapping flows
     const variationStillExists = Boolean(
       getVariationById(flowId, activeVariationId),
     )

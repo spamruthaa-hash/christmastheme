@@ -1250,7 +1250,7 @@
   }
 }
 
-/* Figma 1075:69643 — My Tasks empty state (Pixel Art) */
+/* My Tasks empty state */
 .dm-dash--tasks-empty .dm-dash__main {
   gap: 16px;
 }

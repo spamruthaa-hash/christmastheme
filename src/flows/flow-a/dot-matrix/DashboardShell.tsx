@@ -1,14 +1,5 @@
 import { useState } from 'react'
-import productLogo from '../../../assets/dot-matrix/dashboard/product-logo.svg'
 import PublisherLogo from './PublisherLogo'
-import santaWave from '../../../assets/pixel-art/dashboard/santa-wave.png'
-import cozySanta from '../../../assets/pixel-art/tasks-empty/cozy-santa.png'
-import snowmanNoResults from '../../../assets/pixel-art/tasks-empty/snowman-no-results.png'
-import iconSearch from '../../../assets/pixel-art/tasks-empty/icon-search.svg'
-import iconSort from '../../../assets/pixel-art/tasks-empty/icon-sort.svg'
-import iconFilter from '../../../assets/pixel-art/tasks-empty/icon-filter.svg'
-import iconMore from '../../../assets/pixel-art/tasks-empty/icon-more.svg'
-import iconClose from '../../../assets/pixel-art/tasks-empty/icon-close.svg'
 import iconDashboard from '../../../assets/dot-matrix/dashboard/icon-dashboard.svg'
 import iconTasks from '../../../assets/dot-matrix/dashboard/icon-tasks.svg'
 import iconInbox from '../../../assets/dot-matrix/dashboard/icon-inbox.svg'
@@ -20,7 +11,6 @@ import iconInfo from '../../../assets/dot-matrix/dashboard/icon-info.svg'
 import iconChevron from '../../../assets/dot-matrix/dashboard/icon-chevron.svg'
 import iconArrowUp from '../../../assets/dot-matrix/dashboard/icon-arrow-up.svg'
 import publisherMark from '../../../assets/dot-matrix/dashboard/publisher-emblem.png'
-import snowflakeBg from '../../../assets/dot-matrix/dashboard/snowflake-bg.png'
 import snowGlow from '../../../assets/dot-matrix/dashboard/snow-glow.svg'
 import christmasHeaderSvg from '../../../assets/dot-matrix/dashboard/christmas-header.svg?raw'
 import InteractiveGarland from './InteractiveGarland'
@@ -162,49 +152,32 @@ function SectionTitle({ title }: { title: string }) {
 }
 
 type DashboardShellProps = {
-  decoration?: 'pixel-christmas'
   view?: 'dashboard' | 'tasks-empty' | 'tasks-no-results'
   onNavigate?: (pageId: string) => void
 }
 
 export default function DashboardShell({
-  decoration,
   view = 'dashboard',
   onNavigate,
 }: DashboardShellProps) {
-  const isTasksEmpty = view === 'tasks-empty'
   const isTasksNoResults = view === 'tasks-no-results'
-  const isTasksView = isTasksEmpty || isTasksNoResults
   const [activeNavId, setActiveNavId] = useState<string>(
-    isTasksView ? 'tasks' : 'dashboard',
+    view === 'tasks-empty' || view === 'tasks-no-results' ? 'tasks' : 'dashboard',
   )
   const isInsightsView = activeNavId === 'insights'
+  const isTasksView = activeNavId === 'tasks'
 
   const handleNavClick = (itemId: string) => {
     setActiveNavId(itemId)
     if (itemId === 'dashboard' && onNavigate) {
       onNavigate('dashboard')
-      return
-    }
-    if (itemId === 'tasks' && onNavigate && !isTasksView) {
-      onNavigate('tasks-empty')
     }
   }
 
   return (
     <div className={`dm-dash${isTasksView && !isInsightsView ? ' dm-dash--tasks-empty' : ''}`}>
       <header className="dm-dash__top">
-        {decoration === 'pixel-christmas' ? (
-          <img
-            className="dm-dash__logo"
-            src={productLogo}
-            alt="Publisher Central"
-            width={125}
-            height={36}
-          />
-        ) : (
-          <PublisherLogo width={125} className="dm-dash__logo" />
-        )}
+        <PublisherLogo width={125} className="dm-dash__logo" />
 
         <div className="dm-dash__top-actions">
           <div className="dm-dash__quick-menus">
@@ -282,20 +255,12 @@ export default function DashboardShell({
 
         <main
           className={`dm-dash__main${
-            (!isTasksView || isInsightsView) && decoration !== 'pixel-christmas'
-              ? ' dm-dash__main--garland'
-              : ''
+            !isTasksView || isInsightsView ? ' dm-dash__main--garland' : ''
           }${isInsightsView ? ' dm-dash__main--insights' : ''}`}
         >
           {isInsightsView ? (
             <>
-              {decoration === 'pixel-christmas' ? (
-                <div className="dm-dash__winter" aria-hidden="true">
-                  <img className="dm-dash__snow" src={snowflakeBg} alt="" />
-                </div>
-              ) : (
-                <ChristmasHeaderArt />
-              )}
+              <ChristmasHeaderArt />
               <InsightsView />
             </>
           ) : isTasksView ? (
@@ -329,24 +294,14 @@ export default function DashboardShell({
               <div className="dm-dash__tasks-toolbar-block">
                 <div className="dm-dash__tasks-toolbar">
                   <div className="dm-dash__tasks-search" aria-hidden="true">
-                    <img src={iconSearch} alt="" width={16} height={16} />
                     <span>Search</span>
                   </div>
                   <div className="dm-dash__tasks-actions">
                     <button type="button" className="dm-dash__tasks-tool">
-                      <img src={iconSort} alt="" width={20} height={20} />
                       <span>Sort</span>
                     </button>
                     <button type="button" className="dm-dash__tasks-tool">
-                      <img src={iconFilter} alt="" width={20} height={20} />
                       <span>Filter</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="dm-dash__tasks-more"
-                      aria-label="More options"
-                    >
-                      <img src={iconMore} alt="" width={20} height={20} />
                     </button>
                   </div>
                 </div>
@@ -358,7 +313,6 @@ export default function DashboardShell({
                         Journal ID:
                       </span>
                       <span className="dm-dash__tasks-chip-value">ASA, ASG</span>
-                      <img src={iconClose} alt="" width={16} height={16} />
                     </button>
                   </div>
                 ) : null}
@@ -366,13 +320,6 @@ export default function DashboardShell({
 
               {isTasksNoResults ? (
                 <div className="dm-dash__tasks-empty">
-                  <img
-                    className="dm-dash__tasks-empty-art"
-                    src={snowmanNoResults}
-                    alt=""
-                    width={274}
-                    height={183}
-                  />
                   <div className="dm-dash__tasks-empty-copy">
                     <p className="dm-dash__tasks-empty-title">
                       No matching results
@@ -390,13 +337,6 @@ export default function DashboardShell({
                 </div>
               ) : (
                 <div className="dm-dash__tasks-empty">
-                  <img
-                    className="dm-dash__tasks-empty-art"
-                    src={cozySanta}
-                    alt=""
-                    width={274}
-                    height={183}
-                  />
                   <div className="dm-dash__tasks-empty-copy">
                     <p className="dm-dash__tasks-empty-title">All caught up!</p>
                     <p className="dm-dash__tasks-empty-sub">
@@ -407,7 +347,10 @@ export default function DashboardShell({
                   <button
                     type="button"
                     className="dm-dash__tasks-empty-cta"
-                    onClick={() => onNavigate?.('dashboard')}
+                    onClick={() => {
+                      setActiveNavId('dashboard')
+                      onNavigate?.('dashboard')
+                    }}
                   >
                     Navigate to Dashboard
                   </button>
@@ -424,29 +367,9 @@ export default function DashboardShell({
               width={1068}
               height={292}
             />
-            {decoration === 'pixel-christmas' ? (
-              <img
-                className="dm-dash__snow"
-                src={snowflakeBg}
-                alt=""
-              />
-            ) : null}
           </div>
 
-          {decoration === 'pixel-christmas' ? null : (
-            <ChristmasHeaderArt />
-          )}
-
-          {decoration === 'pixel-christmas' ? (
-            <img
-              className="dm-dash__pixel-santa"
-              src={santaWave}
-              alt=""
-              width={200}
-              height={87}
-              aria-hidden="true"
-            />
-          ) : null}
+          <ChristmasHeaderArt />
 
           <div className="dm-dash__greeting">
             <h1 className="dm-dash__hello">Hey Kate,</h1>

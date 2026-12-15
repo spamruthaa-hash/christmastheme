@@ -58,34 +58,6 @@ export const navConfig: readonly FlowConfig[] = [
       },
     ],
   },
-  {
-    id: 'flow-b',
-    label: 'Pixel Art',
-    variations: [
-      {
-        id: 'christmas',
-        label: 'Christmas',
-        pages: [
-          { id: 'signup', label: 'Sign-up' },
-          { id: 'loader', label: 'Loader' },
-          { id: 'note', label: 'Note' },
-          { id: 'dashboard', label: 'Dashboard' },
-          { id: 'tasks-empty', label: 'My Task Empty State' },
-          { id: 'tasks-no-results', label: 'My Task - No search results' },
-        ],
-      },
-      {
-        id: 'new-year',
-        label: 'New Year',
-        pages: [
-          { id: 'signup', label: 'Sign-up' },
-          { id: 'loader', label: 'Loader' },
-          { id: 'note', label: 'Note' },
-          { id: 'dashboard', label: 'Dashboard' },
-        ],
-      },
-    ],
-  },
 ] as const
 
 export const defaultFlowId = navConfig[0].id
